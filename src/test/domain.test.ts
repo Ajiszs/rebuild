@@ -256,13 +256,18 @@ describe('Consistency, Stats & Mode Ujian', () => {
 });
 
 describe('Gemini AI Food JSON Parser', () => {
-  it('parses valid and markdown-wrapped JSON and scales portions', () => {
-    const raw = '```json\n{"items":[{"name":"Nasi putih","kcalMin":240,"kcalMax":280,"proteinG":5,"portion":0.5},{"name":"Ayam goreng","kcalMin":260,"kcalMax":320,"proteinG":28,"portion":1}]}\n```';
+  it('parses valid, markdown-wrapped, numeric-string, and bare-array JSON', () => {
+    const raw = '```json\n{"items":[{"name":"Nasi putih","kcalMin":"240","kcalMax":"280","proteinG":"5","portion":"0.5"},{"name":"Ayam goreng","kcalMin":260,"kcalMax":320,"proteinG":28,"portion":1}]}\n```';
     const parsed = parseAiFoodJson(raw);
     expect(parsed).toHaveLength(2);
     expect(parsed[0].portion).toBe(0.5);
     expect(parsed[0].kcalMin).toBe(120);
     expect(parsed[1].proteinG).toBe(28);
+
+    const bareArray = '[{"name":"Telur rebus","kcalMin":70,"kcalMax":80,"proteinG":6,"portion":2}]';
+    const parsedArr = parseAiFoodJson(bareArray);
+    expect(parsedArr).toHaveLength(1);
+    expect(parsedArr[0].proteinG).toBe(12);
   });
 
   it('rejects malformed AI responses cleanly', () => {

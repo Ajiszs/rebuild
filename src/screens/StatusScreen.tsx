@@ -22,6 +22,7 @@ import {
 } from '../db/backup';
 import { generate12WeekDemoData } from '../db/demoData';
 import { formatShortDateId } from '../domain/dates';
+import { testGeminiConnection } from '../services/gemini';
 
 const MODE_OPTIONS: { id: AppMode; title: string; desc: string }[] = [
   { id: 'normal', title: 'Normal', desc: 'Target standar harian & gym' },
@@ -38,6 +39,8 @@ export const StatusScreen: React.FC<{
   const [view, setView] = useState<'overview' | 'settings'>('overview');
   const [showReport, setShowReport] = useState(false);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+  const [testingApi, setTestingApi] = useState(false);
+  const [apiTestResult, setApiTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -265,20 +268,54 @@ export const StatusScreen: React.FC<{
 
         {/* Gemini API Key */}
         <section className="card-surface p-4 space-y-2.5">
-          <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-widest text-[#5A88B8]">
-            <KeyRound className="h-3.5 w-3.5" />
-            [GEMINI API KEY · TIER GRATIS]
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-widest text-[#5A88B8]">
+              <KeyRound className="h-3.5 w-3.5" />
+              [GEMINI API KEY · TEKS &amp; FOTO]
+            </div>
+            <button
+              type="button"
+              disabled={testingApi || !profile.geminiApiKey.trim()}
+              onClick={async () => {
+                setTestingApi(true);
+                setApiTestResult(null);
+                const res = await testGeminiConnection(profile.geminiApiKey);
+                setTestingApi(false);
+                setApiTestResult(
+                  res.ok
+                    ? { ok: true, text: `[OK] Terhubung (${res.model})` }
+                    : { ok: false, text: res.message }
+                );
+              }}
+              className="btn-secondary px-2.5 py-1 font-mono text-[10.5px] text-[#EDEDED] disabled:opacity-40"
+            >
+              {testingApi ? 'MENGUJI…' : 'TES KONEKSI'}
+            </button>
           </div>
           <input
             type="password"
             value={profile.geminiApiKey}
-            onChange={(e) => store.updateProfile({ geminiApiKey: e.target.value })}
+            onChange={(e) => {
+              setApiTestResult(null);
+              store.updateProfile({ geminiApiKey: e.target.value });
+            }}
             placeholder="AIzaSy…"
             className="w-full rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 font-mono text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
           />
+          {apiTestResult && (
+            <div
+              className={`rounded-[8px] border px-3 py-2 font-mono text-[11px] leading-snug ${
+                apiTestResult.ok
+                  ? 'border-[#5A88B8]/60 bg-[#223E5B]/35 text-[#EDEDED]'
+                  : 'border-[#E5484D]/50 bg-[#0A0A0A] text-[#E5484D]'
+              }`}
+            >
+              {apiTestResult.text}
+            </div>
+          )}
           <p className="text-[12px] text-[#A1A1A1] leading-relaxed">
-            Disimpan lokal di IndexedDB HP saja. Hanya deskripsi teks makanan yang dikirim ke
-            Gemini — berat badan, tidur, dan profil tidak pernah keluar dari perangkatmu.
+            Disimpan lokal di IndexedDB HP saja. Mendukung teks makanan &amp; scan foto piring —
+            berat badan, tidur, dan profil tidak pernah keluar dari perangkatmu.
           </p>
         </section>
 

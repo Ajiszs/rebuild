@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   BookmarkPlus,
+  Camera,
   Check,
   Copy,
   Edit3,
@@ -20,6 +21,8 @@ import type {
 } from '../types/domain';
 import {
   buildManualCopyPrompt,
+  compressImageToJpegBase64,
+  estimateMealPhotoWithGemini,
   estimateMealWithGemini,
   parseAiFoodJson,
   scaleMealItem,
@@ -69,8 +72,13 @@ export const FuelScreen: React.FC<{
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
   const [catalogSearch, setCatalogSearch] = useState('');
 
+  // Photo scanner state
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoBase64, setPhotoBase64] = useState<string | null>(null);
+
   const abortRef = useRef<AbortController | null>(null);
   const aiInputRef = useRef<HTMLInputElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     if (autoFocusAi && aiInputRef.current) {
@@ -96,12 +104,36 @@ export const FuelScreen: React.FC<{
   const kcalFillPct = Math.min(100, (kcalMid / barScaleMax) * 100);
   const inKcalSweetSpot = kcalMid >= kcalTargetMin && kcalMid <= kcalTargetMax && nutrition.mealCount > 0;
 
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAiError(null);
+    try {
+      const { base64, previewDataUrl } = await compressImageToJpegBase64(file, 1024, 0.78);
+      setPhotoBase64(base64);
+      setPhotoPreview(previewDataUrl);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Gagal memproses foto.');
+    }
+  };
+
+  const clearPhoto = () => {
+    setPhotoBase64(null);
+    setPhotoPreview(null);
+  };
+
   const handleAnalyzeAi = async () => {
     const text = aiText.trim();
-    if (!text) return;
+    const hasPhoto = Boolean(photoBase64);
+    if (!text && !hasPhoto) return;
     setAiError(null);
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (hasPhoto && !text) {
+        setAiError('Scan foto butuh koneksi internet. Kalau offline, ketik teks makanan supaya masuk antrean.');
+        return;
+      }
       await store.logMeal({
         items: [],
         rawText: text,
@@ -114,7 +146,7 @@ export const FuelScreen: React.FC<{
 
     const apiKey = store.profile?.geminiApiKey?.trim() ?? '';
     if (!apiKey) {
-      setAiError('API key Gemini belum diisi di Settings. Gunakan "Salin prompt" atau input manual.');
+      setAiError('API key Gemini belum diisi di Settings. Isi key dulu atau pakai "Salin prompt" / Input manual.');
       return;
     }
 
@@ -123,23 +155,24 @@ export const FuelScreen: React.FC<{
     setAnalyzing(true);
 
     try {
-      const items = await estimateMealWithGemini(text, apiKey, ctrl.signal);
+      const items =
+        hasPhoto && photoBase64
+          ? await estimateMealPhotoWithGemini(photoBase64, apiKey, text || undefined, ctrl.signal)
+          : await estimateMealWithGemini(text, apiKey, ctrl.signal);
       setDraftItems(items);
       setDraftSource('ai');
-      setDraftRawText(text);
+      setDraftRawText(text || items.map((i) => i.name).join(', '));
       setAiText('');
+      clearPhoto();
     } catch (err) {
       if ((err as Error).name === 'AbortError') {
         setAiError('Estimasi dibatalkan.');
       } else {
-        const msg = (err as Error).message;
-        if (msg === 'QUOTA_EXCEEDED') {
-          setAiError('Kuota gratis Gemini habis sementara. Pakai "Salin prompt" atau input manual.');
-        } else if (msg === 'INVALID_KEY') {
-          setAiError('API key Gemini ditolak. Cek kembali di Settings.');
-        } else {
-          setAiError('Output AI gagal dibaca. Gunakan "Salin prompt" atau input manual.');
-        }
+        setAiError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memproses AI. Coba tes koneksi di Settings atau pakai input manual.'
+        );
       }
     } finally {
       setAnalyzing(false);
@@ -425,29 +458,73 @@ export const FuelScreen: React.FC<{
               )}
             </div>
 
+            {/* Photo Preview when user picks/snaps a meal photo */}
+            {photoPreview && (
+              <div className="relative overflow-hidden rounded-[8px] border border-[#5A88B8]/50 bg-[#0A0A0A]">
+                <img
+                  src={photoPreview}
+                  alt="Preview piring makanan"
+                  className="max-h-48 w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={clearPhoto}
+                  aria-label="Hapus foto"
+                  className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0A0A0A]/80 border border-[#262626] text-[#EDEDED]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div className="border-t border-[#222225] px-3 py-1.5 font-mono text-[10.5px] text-[#A1A1A1]">
+                  Foto siap di-scan · tambah catatan opsional di bawah atau tap Scan
+                </div>
+              </div>
+            )}
+
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={analyzing}
+                aria-label="Foto makanan"
+                className={`btn-secondary flex h-[44px] w-[44px] shrink-0 items-center justify-center ${
+                  photoPreview ? 'border-[#5A88B8] text-[#5A88B8]' : 'text-[#A1A1A1]'
+                }`}
+              >
+                <Camera className="h-5 w-5" />
+              </button>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePickPhoto}
+                className="hidden"
+              />
               <input
                 ref={aiInputRef}
                 type="text"
                 value={aiText}
                 onChange={(e) => setAiText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeAi()}
-                placeholder="cth: nasi ½, ayam goreng, tempe orek"
-                className="flex-1 rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+                placeholder={
+                  photoPreview
+                    ? 'catatan opsional (mis. nasi ½, dada)'
+                    : 'ketik makanan atau tap kamera'
+                }
+                className="min-w-0 flex-1 rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
               />
               <button
                 type="button"
-                disabled={analyzing || !aiText.trim()}
+                disabled={analyzing || (!aiText.trim() && !photoBase64)}
                 onClick={handleAnalyzeAi}
-                className="btn-primary flex items-center gap-1.5 px-3.5 py-2.5 font-mono text-[12px] disabled:opacity-40"
+                className="btn-primary flex shrink-0 items-center gap-1.5 px-3.5 py-2.5 font-mono text-[12px] disabled:opacity-40"
               >
                 <Sparkles className="h-4 w-4" />
-                Hitung
+                {photoPreview ? 'Scan' : 'Hitung'}
               </button>
             </div>
 
             {/* Instant Example Chips */}
-            {!aiText && !analyzing && (
+            {!aiText && !photoPreview && !analyzing && (
               <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {QUICK_AI_PROMPTS.map((sample) => (
                   <button
@@ -465,7 +542,9 @@ export const FuelScreen: React.FC<{
             {analyzing && (
               <div className="flex items-center justify-between card-inset px-3 py-2.5">
                 <span className="font-mono text-[12px] text-[#5A88B8] animate-pulse">
-                  [ANALYZING]… menghitung rentang porsi
+                  {photoPreview
+                    ? '[SCANNING PHOTO]… mengidentifikasi lauk & porsi'
+                    : '[ANALYZING]… menghitung rentang porsi'}
                 </span>
                 <button
                   type="button"
