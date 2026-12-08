@@ -42,11 +42,20 @@ const FALLBACK_FLASH_MODELS = [
   'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
   'gemini-flash-latest',
-  'gemini-2.0-flash',
+  'gemini-flash-lite-latest',
 ];
 
 export class GeminiApiError extends Error {
-  code: 'NO_API_KEY' | 'INVALID_KEY' | 'QUOTA_EXCEEDED' | 'REFERRER_BLOCKED' | 'MODEL_UNAVAILABLE' | 'PARSE_ERROR' | 'NETWORK_ERROR' | 'HTTP_ERROR';
+  code:
+    | 'NO_API_KEY'
+    | 'INVALID_KEY'
+    | 'QUOTA_EXCEEDED'
+    | 'REFERRER_BLOCKED'
+    | 'MODEL_UNAVAILABLE'
+    | 'OVERLOADED'
+    | 'PARSE_ERROR'
+    | 'NETWORK_ERROR'
+    | 'HTTP_ERROR';
   status?: number;
   detail?: string;
 
@@ -222,17 +231,16 @@ export async function discoverAvailableFlashModels(
       return true;
     });
 
-  // Sort: prefer newest stable flash models first, then flash-lite, then other gemini
+  // Sort: prefer stable non-preview flash & flash-lite models first
   const score = (name: string) => {
     const l = name.toLowerCase();
     let s = 0;
     if (l.includes('flash')) s += 100;
-    if (l.includes('lite')) s -= 5;
-    if (l.includes('preview') || l.includes('exp')) s -= 15;
-    // Extract version number like 2.5, 3.0, 3.5, 4
+    if (l.includes('lite')) s += 5; // flash-lite is much less prone to 503 high-demand spikes
+    if (l.includes('preview') || l.includes('exp') || l.includes('thinking')) s -= 45;
     const verMatch = l.match(/gemini-(\d+(?:\.\d+)?)/);
     if (verMatch) s += parseFloat(verMatch[1]) * 10;
-    if (l.includes('latest')) s += 20;
+    if (l.includes('latest')) s += 15;
     return s;
   };
 
@@ -273,6 +281,13 @@ function classifyHttpError(status: number, detail: string): GeminiApiError {
     return new GeminiApiError(
       'INVALID_KEY',
       `API key ditolak (${status}): ${detail}`,
+      { status, detail }
+    );
+  }
+  if (status === 503 || status === 500 || status === 502 || status === 504 || lower.includes('overloaded') || lower.includes('high demand') || lower.includes('unavailable')) {
+    return new GeminiApiError(
+      'OVERLOADED',
+      `Server Gemini sedang penuh (${status}). Coba tekan lagi dalam beberapa detik.`,
       { status, detail }
     );
   }
@@ -506,7 +521,7 @@ export async function estimateMealPhotoWithGemini(
 }
 
 /**
- * Test API key connectivity & auto-select best available Flash model.
+ * Test API key connectivity & auto-select first healthy Flash model (skips 503/429/404 automatically).
  */
 export async function testGeminiConnection(
   apiKey: string
@@ -516,20 +531,45 @@ export async function testGeminiConnection(
     return { ok: false, message: 'Masukkan API key terlebih dahulu.' };
   }
   try {
-    const models = await discoverAvailableFlashModels(trimmedKey);
-    if (models.length === 0) {
+    const discovered = await discoverAvailableFlashModels(trimmedKey);
+    const candidates = Array.from(new Set([...discovered, ...FALLBACK_FLASH_MODELS])).slice(0, 6);
+    if (candidates.length === 0) {
       return { ok: false, message: 'API key valid, tapi tidak ada model Gemini yang tersedia.' };
     }
-    // Verify generateContent actually works on top candidate
-    const best = models[0];
-    await callGenerateContent({
-      apiKey: trimmedKey,
-      model: best,
-      parts: [{ text: buildManualCopyPrompt('telur rebus 1 butir') }],
-      useSchema: true,
-    });
-    setCachedModel(best);
-    return { ok: true, model: best };
+
+    let lastErr: unknown = null;
+    for (const model of candidates) {
+      try {
+        await callGenerateContent({
+          apiKey: trimmedKey,
+          model,
+          parts: [{ text: buildManualCopyPrompt('telur rebus 1 butir') }],
+          useSchema: true,
+        });
+        setCachedModel(model);
+        return { ok: true, model };
+      } catch (err) {
+        lastErr = err;
+        // Stop immediately on auth / referrer / network errors
+        if (
+          err instanceof GeminiApiError &&
+          (err.code === 'INVALID_KEY' ||
+            err.code === 'REFERRER_BLOCKED' ||
+            err.code === 'NETWORK_ERROR')
+        ) {
+          throw err;
+        }
+        // Otherwise (503 OVERLOADED, 429 QUOTA, 404 MODEL_UNAVAILABLE) try next candidate!
+      }
+    }
+
+    return {
+      ok: false,
+      message:
+        lastErr instanceof Error
+          ? `${lastErr.message} (API key kamu sudah VALID, hanya server Google sedang padat sementara.)`
+          : 'Server Gemini sedang padat sementara.',
+    };
   } catch (err) {
     return {
       ok: false,
