@@ -5,12 +5,14 @@ import {
   Check,
   Copy,
   Edit3,
+  History,
   Plus,
   RefreshCw,
   Sparkles,
   Trash2,
   WifiOff,
   X,
+  Zap,
 } from 'lucide-react';
 import type { RebuildStore } from '../hooks/useRebuildData';
 import type {
@@ -29,6 +31,13 @@ import {
 } from '../services/gemini';
 import { db } from '../db/database';
 import { uuid } from '../domain/seed';
+import { addDaysYMD } from '../domain/dates';
+
+const QUICK_BOOSTERS = [
+  { label: '+24g Whey', name: 'Whey protein (1 scoop)', kcalMin: 110, kcalMax: 130, proteinG: 24 },
+  { label: '+12g 2 Telur', name: 'Telur rebus (2 butir)', kcalMin: 140, kcalMax: 160, proteinG: 12 },
+  { label: '+9g Susu', name: 'Susu low-fat 250ml', kcalMin: 110, kcalMax: 130, proteinG: 9 },
+];
 
 const PORTIONS: { val: PortionMultiplier; label: string }[] = [
   { val: 0.5, label: '½' },
@@ -91,6 +100,8 @@ export const FuelScreen: React.FC<{
   const targets = store.adjustedTargets;
   const nutrition = store.todayNutrition;
   const todayMeals = store.meals.filter((m) => m.date === store.today);
+  const yesterday = addDaysYMD(store.today, -1);
+  const yesterdayMeals = store.meals.filter((m) => m.date === yesterday && m.status === 'ok');
   const protTarget = targets?.proteinTargetG ?? 120;
   const kcalTargetMin = targets?.kcalMin ?? 1800;
   const kcalTargetMax = targets?.kcalMax ?? 2000;
@@ -712,6 +723,46 @@ export const FuelScreen: React.FC<{
               </button>
             </section>
           )}
+
+          {/* 1-Tap Protein Quick Boosters & Repeat Yesterday */}
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+            {QUICK_BOOSTERS.map((b) => (
+              <button
+                key={b.label}
+                type="button"
+                onClick={() =>
+                  store.logMeal({
+                    items: [scaleMealItem(b, 1)],
+                    rawText: b.name,
+                    source: 'manual',
+                    templateName: b.name,
+                  })
+                }
+                className="pressable shrink-0 flex items-center gap-1 rounded-[8px] border border-[#262626] bg-[#121212] px-3 py-2 font-mono text-[11px] text-[#EDEDED]"
+              >
+                <Zap className="h-3 w-3 text-[#5A88B8]" />
+                {b.label}
+              </button>
+            ))}
+            {yesterdayMeals.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const lastY = yesterdayMeals[0];
+                  await store.logMeal({
+                    items: lastY.items,
+                    rawText: lastY.rawText,
+                    source: 'template',
+                    templateName: lastY.templateName || lastY.rawText,
+                  });
+                }}
+                className="pressable shrink-0 flex items-center gap-1 rounded-[8px] border border-[#5A88B8]/50 bg-[#223E5B]/45 px-3 py-2 font-mono text-[11px] text-[#EDEDED]"
+              >
+                <History className="h-3 w-3 text-[#5A88B8]" />
+                Ulang Kemarin
+              </button>
+            )}
+          </div>
 
           {/* 1-Tap Favorite Templates Strip */}
           <section className="space-y-2">

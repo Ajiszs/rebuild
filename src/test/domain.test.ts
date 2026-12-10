@@ -253,6 +253,62 @@ describe('Consistency, Stats & Mode Ujian', () => {
     expect(stats.recovery.loggedDays).toBe(1);
     expect(stats.recovery.percent).toBeGreaterThan(0);
   });
+
+  it('counts multi-sport activities (>=20m) toward XP and weekly workouts without double-farming', () => {
+    const profile = createDefaultProfile('2026-12-01');
+    const exercises = createSeedExercises();
+    const activities = [
+      {
+        id: 'act-1',
+        date: '2026-12-08',
+        loggedAt: 1000,
+        category: 'basket' as const,
+        name: 'Basket',
+        durationMin: 60,
+        intensity: 'berat' as const,
+        updatedAt: 1000,
+        deletedAt: null,
+      },
+      {
+        id: 'act-2',
+        date: '2026-12-08',
+        loggedAt: 2000,
+        category: 'lari' as const,
+        name: 'Lari',
+        durationMin: 30,
+        distanceKm: 5,
+        intensity: 'sedang' as const,
+        updatedAt: 2000,
+        deletedAt: null,
+      },
+    ];
+
+    const xp = deriveXpEvents({
+      profile,
+      weights: [],
+      meals: [],
+      sleeps: [],
+      sessions: [],
+      activities,
+      weeks: [],
+      exercises,
+    });
+    // Shared daily workout cap -> only 1x +50 XP for Dec 8
+    expect(xp.filter((e) => e.type === 'workout')).toHaveLength(1);
+    expect(xp.find((e) => e.type === 'workout')?.amount).toBe(50);
+
+    const cons = computeWeekConsistency({
+      weekStart: '2026-12-07',
+      today: '2026-12-08',
+      profile,
+      weights: [],
+      meals: [],
+      sleeps: [],
+      sessions: [],
+      activities,
+    });
+    expect(cons.workoutsDone).toBe(2);
+  });
 });
 
 describe('Gemini AI Food JSON Parser', () => {

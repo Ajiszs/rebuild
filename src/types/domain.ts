@@ -3,6 +3,27 @@ export type PaceMode = 'steady' | 'aggressive';
 export type PplDayKey = 'push' | 'pull' | 'legs';
 export type SetType = 'warmup' | 'top' | 'backoff' | 'straight' | 'drop';
 export type PortionMultiplier = 0.5 | 1 | 1.5 | 2;
+export type SportCategory =
+  | 'lari'
+  | 'basket'
+  | 'futsal'
+  | 'badminton'
+  | 'sepeda'
+  | 'renang'
+  | 'jalan'
+  | 'custom';
+export type ActivityIntensity = 'santai' | 'sedang' | 'berat';
+
+export interface ActivityLog extends BaseEntity {
+  date: string; // YYYY-MM-DD (logical day)
+  loggedAt: number;
+  category: SportCategory;
+  name: string; // e.g. "Lari", "Basket", or custom name
+  durationMin: number;
+  distanceKm?: number;
+  intensity: ActivityIntensity;
+  notes?: string;
+}
 
 export interface BaseEntity {
   id: string;
@@ -131,6 +152,8 @@ export interface WorkoutSession extends BaseEntity {
   finishedAt: number | null;
   sets: WorkoutSet[];
   usedRdl?: boolean;
+  customExerciseIds?: string[]; // exercises added or swapped into this session
+  exerciseNotes?: Record<string, string>; // e.g. "kursi lubang 3"
 }
 
 export interface SleepLog extends BaseEntity {

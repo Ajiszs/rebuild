@@ -8,12 +8,25 @@ describe('IndexedDB Backup Export -> Wipe -> Import Round-Trip', () => {
     const testDb = new RebuildDatabase(`rebuild_test_${Date.now()}`);
     await ensureInitialized(testDb);
 
-    // Add real user data
+    // Add real user data (weight + meal + multi-sport activity)
     await testDb.weights.put({
       id: uuid(),
       date: '2026-12-08',
       kg: 68.7,
       loggedAt: Date.now(),
+      updatedAt: Date.now(),
+      deletedAt: null,
+    });
+
+    await testDb.activities.put({
+      id: 'act-roundtrip-1',
+      date: '2026-12-08',
+      loggedAt: Date.now(),
+      category: 'lari',
+      name: 'Lari',
+      durationMin: 35,
+      distanceKm: 5.2,
+      intensity: 'sedang',
       updatedAt: Date.now(),
       deletedAt: null,
     });

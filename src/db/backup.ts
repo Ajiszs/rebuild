@@ -125,6 +125,19 @@ const sessionSchema = baseEntitySchema.extend({
   finishedAt: z.number().nullable(),
   sets: z.array(workoutSetSchema),
   usedRdl: z.boolean().optional(),
+  customExerciseIds: z.array(z.string()).optional(),
+  exerciseNotes: z.record(z.string(), z.string()).optional(),
+});
+
+const activitySchema = baseEntitySchema.extend({
+  date: z.string(),
+  loggedAt: z.number(),
+  category: z.enum(['lari', 'basket', 'futsal', 'badminton', 'sepeda', 'renang', 'jalan', 'custom']),
+  name: z.string(),
+  durationMin: z.number(),
+  distanceKm: z.number().optional(),
+  intensity: z.enum(['santai', 'sedang', 'berat']),
+  notes: z.string().optional(),
 });
 
 const sleepSchema = baseEntitySchema.extend({
@@ -185,6 +198,7 @@ export const backupPayloadSchema = z.object({
     exercises: z.array(exerciseSchema),
     program: z.array(programSchema),
     sessions: z.array(sessionSchema),
+    activities: z.array(activitySchema).default([]),
     sleeps: z.array(sleepSchema),
     weeks: z.array(weekSchema),
     xp_events: z.array(xpEventSchema).default([]),
@@ -220,6 +234,7 @@ export async function exportDatabaseToJson(database: RebuildDatabase = db): Prom
       exercises: await database.exercises.toArray(),
       program: await database.program.toArray(),
       sessions: await database.sessions.toArray(),
+      activities: await database.activities.toArray(),
       sleeps: await database.sleeps.toArray(),
       weeks: await database.weeks.toArray(),
       xp_events: await database.xp_events.toArray(),
@@ -261,7 +276,9 @@ export function previewBackupImport(jsonString: string): ImportPreview {
       summary: {
         weightDays: payload.tables.weights.filter((w) => !w.deletedAt).length,
         mealsCount: payload.tables.meals.filter((m) => !m.deletedAt).length,
-        sessionsCount: payload.tables.sessions.filter((s) => !s.deletedAt && s.finishedAt).length,
+        sessionsCount:
+          payload.tables.sessions.filter((s) => !s.deletedAt && s.finishedAt).length +
+          payload.tables.activities.filter((a) => !a.deletedAt).length,
         sleepsCount: payload.tables.sleeps.filter((s) => !s.deletedAt).length,
         templatesCount: payload.tables.templates.filter((t) => !t.deletedAt).length,
         exportedAt: payload.exportedAt,
@@ -303,6 +320,7 @@ export async function applyBackupImport(
       database.exercises,
       database.program,
       database.sessions,
+      database.activities,
       database.sleeps,
       database.weeks,
       database.xp_events,
@@ -318,6 +336,7 @@ export async function applyBackupImport(
         database.exercises.clear(),
         database.program.clear(),
         database.sessions.clear(),
+        database.activities.clear(),
         database.sleeps.clear(),
         database.weeks.clear(),
         database.xp_events.clear(),
@@ -333,6 +352,7 @@ export async function applyBackupImport(
         database.exercises.bulkPut(payload.tables.exercises),
         database.program.bulkPut(payload.tables.program),
         database.sessions.bulkPut(payload.tables.sessions),
+        database.activities.bulkPut(payload.tables.activities),
         database.sleeps.bulkPut(payload.tables.sleeps),
         database.weeks.bulkPut(payload.tables.weeks),
         database.xp_events.bulkPut(payload.tables.xp_events),

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  ActivityLog,
   Exercise,
   FoodItem,
   MealLog,
@@ -24,7 +25,7 @@ import {
 } from '../domain/seed';
 import { getLogicalDate, getWeekStartMonday } from '../domain/dates';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export class RebuildDatabase extends Dexie {
   profile!: Table<Profile, string>;
@@ -35,6 +36,7 @@ export class RebuildDatabase extends Dexie {
   exercises!: Table<Exercise, string>;
   program!: Table<ProgramState, string>;
   sessions!: Table<WorkoutSession, string>;
+  activities!: Table<ActivityLog, string>;
   sleeps!: Table<SleepLog, string>;
   weeks!: Table<WeekRecord, string>;
   xp_events!: Table<XpEvent, string>;
@@ -51,6 +53,23 @@ export class RebuildDatabase extends Dexie {
       exercises: 'id, dayKey, sortOrder, isMainLift, updatedAt, deletedAt',
       program: 'id, updatedAt',
       sessions: 'id, date, dayKey, startedAt, finishedAt, updatedAt, deletedAt',
+      sleeps: 'id, date, updatedAt, deletedAt',
+      weeks: 'id, weekStart, updatedAt, deletedAt',
+      xp_events: 'id, &uniqueKey, date, type, updatedAt',
+      meta: 'key',
+    });
+
+    // Schema v2: adds `activities` table for any sport (Lari, Basket, Futsal, Custom, etc.)
+    this.version(2).stores({
+      profile: 'id, updatedAt',
+      weights: 'id, date, updatedAt, deletedAt',
+      foods: 'id, name, place, useCount, updatedAt, deletedAt',
+      templates: 'id, name, lastUsedAt, updatedAt, deletedAt',
+      meals: 'id, date, status, loggedAt, updatedAt, deletedAt',
+      exercises: 'id, dayKey, sortOrder, isMainLift, updatedAt, deletedAt',
+      program: 'id, updatedAt',
+      sessions: 'id, date, dayKey, startedAt, finishedAt, updatedAt, deletedAt',
+      activities: 'id, date, category, loggedAt, updatedAt, deletedAt',
       sleeps: 'id, date, updatedAt, deletedAt',
       weeks: 'id, weekStart, updatedAt, deletedAt',
       xp_events: 'id, &uniqueKey, date, type, updatedAt',
@@ -108,14 +127,11 @@ export async function ensureInitialized(database: RebuildDatabase = db): Promise
       });
     }
 
-    const schemaMeta = await database.meta.get('schemaVersion');
-    if (!schemaMeta) {
-      await database.meta.put({
-        key: 'schemaVersion',
-        value: String(CURRENT_SCHEMA_VERSION),
-        updatedAt: Date.now(),
-      });
-    }
+    await database.meta.put({
+      key: 'schemaVersion',
+      value: String(CURRENT_SCHEMA_VERSION),
+      updatedAt: Date.now(),
+    });
   };
 
   if (database === db) {

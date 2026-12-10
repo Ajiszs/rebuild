@@ -1,4 +1,5 @@
 import type {
+  ActivityLog,
   AppMode,
   DailyQuest,
   DayConsistency,
@@ -414,7 +415,8 @@ export function isComebackDay(
   weights: WeightEntry[],
   meals: MealLog[],
   sleeps: SleepLog[],
-  sessions: WorkoutSession[]
+  sessions: WorkoutSession[],
+  activities: ActivityLog[] = []
 ): boolean {
   const activeDates = new Set<string>();
   weights.filter((x) => !x.deletedAt && x.date < today).forEach((x) => activeDates.add(x.date));
@@ -423,8 +425,9 @@ export function isComebackDay(
   sessions
     .filter((x) => !x.deletedAt && x.finishedAt && x.date < today)
     .forEach((x) => activeDates.add(x.date));
+  activities.filter((x) => !x.deletedAt && x.date < today).forEach((x) => activeDates.add(x.date));
 
-  if (activeDates.size === 0) return false; // Brand new user, not a comeback
+  if (activeDates.size === 0) return false;
 
   const y1 = addDaysYMD(today, -1);
   const y2 = addDaysYMD(today, -2);
@@ -442,9 +445,10 @@ export function computeDailyQuests(params: {
   meals: MealLog[];
   sleeps: SleepLog[];
   sessions: WorkoutSession[];
+  activities?: ActivityLog[];
   showComeback?: boolean;
 }): DailyQuest[] {
-  const { date, profile, mode, weights, meals, sleeps, sessions, showComeback } = params;
+  const { date, profile, mode, weights, meals, sleeps, sessions, activities = [], showComeback } = params;
   const targets = getModeAdjustedTargets(profile, mode);
   const weightToday = weights.find((w) => !w.deletedAt && w.date === date);
   const nutrition = getDayNutrition(meals, date);
@@ -456,7 +460,8 @@ export function computeDailyQuests(params: {
     Boolean(weightToday) ||
     nutrition.mealCount > 0 ||
     Boolean(sleepToday) ||
-    sessions.some((s) => !s.deletedAt && s.date === date && s.finishedAt !== null);
+    sessions.some((s) => !s.deletedAt && s.date === date && s.finishedAt !== null) ||
+    activities.some((a) => !a.deletedAt && a.date === date);
 
   if (showComeback) {
     return [
@@ -538,10 +543,11 @@ export function deriveXpEvents(params: {
   meals: MealLog[];
   sleeps: SleepLog[];
   sessions: WorkoutSession[];
+  activities?: ActivityLog[];
   weeks: WeekRecord[];
   exercises: Exercise[];
 }): XpEvent[] {
-  const { profile, weights, meals, sleeps, sessions, weeks, exercises } = params;
+  const { profile, weights, meals, sleeps, sessions, activities = [], weeks, exercises } = params;
   const events: Map<string, XpEvent> = new Map();
   const mainLiftIds = new Set(exercises.filter((e) => e.isMainLift).map((e) => e.id));
 
@@ -647,6 +653,11 @@ export function deriveXpEvents(params: {
     }
   }
 
+  // 4b. Multi-sport activities (Lari, Basket, Futsal, etc. >= 20 min -> +50 XP, shares daily workout cap)
+  for (const act of activities.filter((a) => !a.deletedAt && a.durationMin >= 20)) {
+    push(act.date, 'workout', 50, `${act.name} (${act.durationMin} mnt)`, `workout:${act.date}`);
+  }
+
   // 5. Comeback (+30 XP when returning after >=2 empty days)
   const allActiveDates = Array.from(
     new Set([
@@ -654,20 +665,20 @@ export function deriveXpEvents(params: {
       ...meals.filter((x) => !x.deletedAt).map((x) => x.date),
       ...sleeps.filter((x) => !x.deletedAt).map((x) => x.date),
       ...finishedSessions.map((x) => x.date),
+      ...activities.filter((x) => !x.deletedAt).map((x) => x.date),
     ])
   ).sort();
 
   for (let i = 1; i < allActiveDates.length; i++) {
     const gap = diffDaysYMD(allActiveDates[i - 1], allActiveDates[i]);
     if (gap >= 3) {
-      // Missed at least 2 full days in between
       push(allActiveDates[i], 'comeback', 30, 'Welcome back', `comeback:${allActiveDates[i]}`);
     }
   }
 
   // 6. Weekly commitments all met (+100 XP, 1x/week)
   for (const wk of weeks.filter((x) => !x.deletedAt && x.commitments.length > 0)) {
-    const evals = evaluateWeekCommitments(wk, { profile, weights, meals, sleeps, sessions });
+    const evals = evaluateWeekCommitments(wk, { profile, weights, meals, sleeps, sessions, activities });
     if (evals.length > 0 && evals.every((e) => e.met)) {
       push(addDaysYMD(wk.weekStart, 6), 'weekly_commitments', 100, `Minggu ${wk.weekStart}`, `weekly:${wk.weekStart}`);
     }
@@ -691,6 +702,7 @@ export function evaluateWeekCommitments(
     meals: MealLog[];
     sleeps: SleepLog[];
     sessions: WorkoutSession[];
+    activities?: ActivityLog[];
   }
 ): CommitmentEval[] {
   const weekDates = getWeekDates(week.weekStart);
@@ -705,9 +717,17 @@ export function evaluateWeekCommitments(
 
     if (c.key === 'gym') {
       if (hasExamOrSick) effectiveTarget = Math.min(2, c.target);
-      actual = data.sessions.filter(
-        (s) => !s.deletedAt && s.finishedAt !== null && dateSet.has(s.date) && s.sets.filter((st) => st.setType !== 'warmup').length >= 4
+      const gymSessions = data.sessions.filter(
+        (s) =>
+          !s.deletedAt &&
+          s.finishedAt !== null &&
+          dateSet.has(s.date) &&
+          s.sets.filter((st) => st.setType !== 'warmup').length >= 4
       ).length;
+      const sportSessions = (data.activities ?? []).filter(
+        (a) => !a.deletedAt && dateSet.has(a.date) && a.durationMin >= 20
+      ).length;
+      actual = gymSessions + sportSessions;
     } else if (c.key === 'protein') {
       actual = weekDates.filter((d) => {
         const mode = week.dailyModes?.[d] ?? 'normal';
@@ -749,7 +769,8 @@ export function shouldOfferGymUpgrade(
   currentWeekStart: string,
   profile: Profile,
   sessions: WorkoutSession[],
-  currentWeekRecord?: WeekRecord
+  currentWeekRecord?: WeekRecord,
+  activities: ActivityLog[] = []
 ): boolean {
   if (profile.weeklyGymTarget >= 6) return false;
   if (currentWeekRecord?.upgradePromptDismissed) return false;
@@ -757,14 +778,17 @@ export function shouldOfferGymUpgrade(
   for (let i = 1; i <= 4; i++) {
     const wkStart = addDaysYMD(currentWeekStart, -7 * i);
     const dates = new Set(getWeekDates(wkStart));
-    const count = sessions.filter(
+    const gymCount = sessions.filter(
       (s) =>
         !s.deletedAt &&
         s.finishedAt !== null &&
         dates.has(s.date) &&
         s.sets.filter((st) => st.setType !== 'warmup').length >= 4
     ).length;
-    if (count < profile.weeklyGymTarget) return false;
+    const sportCount = activities.filter(
+      (a) => !a.deletedAt && dates.has(a.date) && a.durationMin >= 20
+    ).length;
+    if (gymCount + sportCount < profile.weeklyGymTarget) return false;
   }
   return true;
 }
@@ -783,10 +807,11 @@ export function computeStats(params: {
   meals: MealLog[];
   sleeps: SleepLog[];
   sessions: WorkoutSession[];
+  activities?: ActivityLog[];
   weeks: WeekRecord[];
   exercises: Exercise[];
 }): StatsSummary {
-  const { today, profile, weights, meals, sleeps, sessions, weeks, exercises } = params;
+  const { today, profile, weights, meals, sleeps, sessions, activities = [], weeks, exercises } = params;
   const mainLifts = exercises.filter((e) => !e.deletedAt && e.isMainLift);
   const finished = sessions
     .filter((s) => !s.deletedAt && s.finishedAt !== null)
@@ -883,7 +908,7 @@ export function computeStats(params: {
   for (const wkStart of recent4Weeks) {
     const wk = weeks.find((w) => !w.deletedAt && w.weekStart === wkStart);
     if (!wk || wk.commitments.length === 0) continue;
-    const evals = evaluateWeekCommitments(wk, { profile, weights, meals, sleeps, sessions });
+    const evals = evaluateWeekCommitments(wk, { profile, weights, meals, sleeps, sessions, activities });
     totalCount += evals.length;
     metCount += evals.filter((e) => e.met).length;
   }
@@ -928,6 +953,7 @@ export function computeWeekConsistency(params: {
   meals: MealLog[];
   sleeps: SleepLog[];
   sessions: WorkoutSession[];
+  activities?: ActivityLog[];
   weekRecord?: WeekRecord;
 }): {
   days: DayConsistency[];
@@ -935,7 +961,7 @@ export function computeWeekConsistency(params: {
   workoutsDone: number;
   workoutTarget: number;
 } {
-  const { weekStart, today, profile, weights, meals, sleeps, sessions, weekRecord } = params;
+  const { weekStart, today, profile, weights, meals, sleeps, sessions, activities = [], weekRecord } = params;
   const dates = getWeekDates(weekStart);
 
   const days: DayConsistency[] = dates.map((date, idx) => {
@@ -949,6 +975,7 @@ export function computeWeekConsistency(params: {
       meals,
       sleeps,
       sessions,
+      activities,
     });
     const completed = isFuture ? 0 : quests.filter((q) => q.completed).length;
     const total = quests.length;
@@ -971,13 +998,17 @@ export function computeWeekConsistency(params: {
       : 0;
 
   const dateSet = new Set(dates);
-  const workoutsDone = sessions.filter(
+  const gymDone = sessions.filter(
     (s) =>
       !s.deletedAt &&
       s.finishedAt !== null &&
       dateSet.has(s.date) &&
       s.sets.filter((st) => st.setType !== 'warmup').length >= 4
   ).length;
+  const sportDone = activities.filter(
+    (a) => !a.deletedAt && dateSet.has(a.date) && a.durationMin >= 20
+  ).length;
+  const workoutsDone = gymDone + sportDone;
 
   const hasExam = Object.values(weekRecord?.dailyModes ?? {}).includes('ujian');
   const workoutTarget = hasExam ? Math.min(2, profile.weeklyGymTarget) : profile.weeklyGymTarget;
@@ -992,6 +1023,7 @@ export function compute12WeekTrend(params: {
   meals: MealLog[];
   sleeps: SleepLog[];
   sessions: WorkoutSession[];
+  activities?: ActivityLog[];
   weeks: WeekRecord[];
 }): WeeklyConsistencyPoint[] {
   const currentMonday = getWeekStartMonday(params.today);
@@ -1008,6 +1040,7 @@ export function compute12WeekTrend(params: {
       meals: params.meals,
       sleeps: params.sleeps,
       sessions: params.sessions,
+      activities: params.activities,
       weekRecord,
     });
     points.push({

@@ -30,6 +30,8 @@ export const ActiveWorkoutView: React.FC<{
     { weightKg: 20, reps: 12 },
   ]);
   const [showOptional, setShowOptional] = useState(false);
+  const [showQuickAddEx, setShowQuickAddEx] = useState(false);
+  const [quickExName, setQuickExName] = useState('');
 
   const restEndAt = store.metaMap.restTimerEndAt ? Number(store.metaMap.restTimerEndAt) : null;
   const restTotalSec = store.metaMap.restTimerTotalSec ? Number(store.metaMap.restTimerTotalSec) : 120;
@@ -69,17 +71,36 @@ export const ActiveWorkoutView: React.FC<{
   };
 
   const dayExercises = useMemo(() => {
+    const customIds = new Set(session.customExerciseIds ?? []);
     return store.exercises
-      .filter((e) => e.dayKey === session.dayKey)
+      .filter((e) => e.dayKey === session.dayKey || customIds.has(e.id))
       .filter((e) => {
-        if (session.dayKey === 'legs' && e.alternateGroup === 'legs_hinge') {
+        if (session.dayKey === 'legs' && e.alternateGroup === 'legs_hinge' && !customIds.has(e.id)) {
           return session.usedRdl ? e.id === 'ex-rdl' : e.id === 'ex-deadlift';
         }
         return true;
       })
-      .filter((e) => showOptional || !e.optional)
+      .filter((e) => showOptional || !e.optional || customIds.has(e.id))
       .sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [store.exercises, session.dayKey, session.usedRdl, showOptional]);
+  }, [store.exercises, session.dayKey, session.usedRdl, session.customExerciseIds, showOptional]);
+
+  const handleQuickAddExerciseInSession = async () => {
+    if (!quickExName.trim()) return;
+    const ex = await store.addCustomExercise({
+      name: quickExName.trim(),
+      muscle: 'Custom',
+      kind: 'isolation',
+      dayKey: session.dayKey,
+    });
+    const nextIds = Array.from(new Set([...(session.customExerciseIds ?? []), ex.id]));
+    await db.sessions.update(session.id, {
+      customExerciseIds: nextIds,
+      updatedAt: Date.now(),
+    });
+    setQuickExName('');
+    setShowQuickAddEx(false);
+    setSelectedExId(ex.id);
+  };
 
   const optionalCount = useMemo(
     () => store.exercises.filter((e) => e.dayKey === session.dayKey && e.optional).length,
@@ -489,6 +510,49 @@ export const ActiveWorkoutView: React.FC<{
               ? 'Sembunyikan latihan opsional'
               : `Tampilkan ${optionalCount} latihan opsional`}
           </button>
+        )}
+
+        {/* Quick add / swap alternative movement mid-session if machine is taken */}
+        {!showQuickAddEx ? (
+          <button
+            type="button"
+            onClick={() => setShowQuickAddEx(true)}
+            className="pressable flex w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#262626] bg-[#121212] py-3 text-[13px] text-[#EDEDED]"
+          >
+            <Plus className="h-4 w-4 text-[#5A88B8]" />
+            Tambah / Ganti Gerakan di Sesi Ini
+          </button>
+        ) : (
+          <div className="card-surface p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10.5px] text-[#5A88B8]">[GERAKAN TAMBAHAN]</span>
+              <button
+                type="button"
+                onClick={() => setShowQuickAddEx(false)}
+                className="text-[#6B6B6B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={quickExName}
+                onChange={(e) => setQuickExName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleQuickAddExerciseInSession()}
+                placeholder="mis. Machine Chest Press, Lat Pulldown"
+                className="flex-1 rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+              />
+              <button
+                type="button"
+                disabled={!quickExName.trim()}
+                onClick={handleQuickAddExerciseInSession}
+                className="btn-primary px-3.5 py-2 font-mono text-[12px] disabled:opacity-40"
+              >
+                TAMBAH
+              </button>
+            </div>
+          </div>
         )}
 
         <button

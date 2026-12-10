@@ -25,11 +25,15 @@ import {
 import { getPresetCommitments, uuid } from '../domain/seed';
 import { estimateMealWithGemini } from '../services/gemini';
 import type {
+  ActivityIntensity,
+  ActivityLog,
   AppMode,
+  Exercise,
   MealLog,
   MealLogItem,
   PplDayKey,
   Profile,
+  SportCategory,
   WeeklyCommitment,
   WorkoutSession,
 } from '../types/domain';
@@ -76,6 +80,7 @@ export function useRebuildData() {
   const meals = useLiveQuery(() => db.meals.toArray(), []) ?? [];
   const exercises = useLiveQuery(() => db.exercises.toArray(), []) ?? [];
   const sessions = useLiveQuery(() => db.sessions.toArray(), []) ?? [];
+  const activities = useLiveQuery(() => db.activities.toArray(), []) ?? [];
   const sleeps = useLiveQuery(() => db.sleeps.toArray(), []) ?? [];
   const weeks = useLiveQuery(() => db.weeks.toArray(), []) ?? [];
   const metaList = useLiveQuery(() => db.meta.toArray(), []) ?? [];
@@ -109,6 +114,10 @@ export function useRebuildData() {
   const activeSessions = useMemo(
     () => sessions.filter((s) => s.deletedAt === null).sort((a, b) => b.startedAt - a.startedAt),
     [sessions]
+  );
+  const activeActivities = useMemo(
+    () => activities.filter((a) => a.deletedAt === null).sort((a, b) => b.loggedAt - a.loggedAt),
+    [activities]
   );
   const activeSleeps = useMemo(
     () => sleeps.filter((s) => s.deletedAt === null).sort((a, b) => b.date.localeCompare(a.date)),
@@ -161,8 +170,8 @@ export function useRebuildData() {
   );
 
   const comeback = useMemo(
-    () => isComebackDay(today, activeWeights, activeMeals, activeSleeps, activeSessions),
-    [today, activeWeights, activeMeals, activeSleeps, activeSessions]
+    () => isComebackDay(today, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities),
+    [today, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities]
   );
 
   const todayQuests = useMemo(() => {
@@ -175,9 +184,10 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
       showComeback: comeback,
     });
-  }, [profile, today, todayMode, activeWeights, activeMeals, activeSleeps, activeSessions, comeback]);
+  }, [profile, today, todayMode, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities, comeback]);
 
   const xpEvents = useMemo(() => {
     if (!profile) return [];
@@ -187,10 +197,11 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
       weeks: activeWeeks,
       exercises: activeExercises,
     });
-  }, [profile, activeWeights, activeMeals, activeSleeps, activeSessions, activeWeeks, activeExercises]);
+  }, [profile, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities, activeWeeks, activeExercises]);
 
   const totalXp = useMemo(
     () => xpEvents.reduce((sum, ev) => sum + ev.amount, 0),
@@ -219,10 +230,11 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
       weeks: activeWeeks,
       exercises: activeExercises,
     });
-  }, [profile, today, activeWeights, activeMeals, activeSleeps, activeSessions, activeWeeks, activeExercises]);
+  }, [profile, today, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities, activeWeeks, activeExercises]);
 
   const weekConsistency = useMemo(() => {
     if (!profile) return null;
@@ -234,9 +246,10 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
       weekRecord: currentWeekRecord,
     });
-  }, [profile, currentWeekStart, today, activeWeights, activeMeals, activeSleeps, activeSessions, currentWeekRecord]);
+  }, [profile, currentWeekStart, today, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities, currentWeekRecord]);
 
   const trend12Weeks = useMemo(() => {
     if (!profile) return [];
@@ -247,9 +260,10 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
       weeks: activeWeeks,
     });
-  }, [profile, today, activeWeights, activeMeals, activeSleeps, activeSessions, activeWeeks]);
+  }, [profile, today, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities, activeWeeks]);
 
   const commitmentEvals = useMemo(() => {
     if (!profile || !currentWeekRecord) return [];
@@ -259,13 +273,14 @@ export function useRebuildData() {
       meals: activeMeals,
       sleeps: activeSleeps,
       sessions: activeSessions,
+      activities: activeActivities,
     });
-  }, [profile, currentWeekRecord, activeWeights, activeMeals, activeSleeps, activeSessions]);
+  }, [profile, currentWeekRecord, activeWeights, activeMeals, activeSleeps, activeSessions, activeActivities]);
 
   const offerGymUpgrade = useMemo(() => {
     if (!profile) return false;
-    return shouldOfferGymUpgrade(currentWeekStart, profile, activeSessions, currentWeekRecord);
-  }, [profile, currentWeekStart, activeSessions, currentWeekRecord]);
+    return shouldOfferGymUpgrade(currentWeekStart, profile, activeSessions, currentWeekRecord, activeActivities);
+  }, [profile, currentWeekStart, activeSessions, currentWeekRecord, activeActivities]);
 
   const adjustedTargets = useMemo(
     () => (profile ? getModeAdjustedTargets(profile, todayMode) : null),
@@ -559,6 +574,76 @@ export function useRebuildData() {
     });
   };
 
+  const logActivity = async (params: {
+    category: SportCategory;
+    name: string;
+    durationMin: number;
+    distanceKm?: number;
+    intensity: ActivityIntensity;
+    notes?: string;
+    date?: string;
+  }) => {
+    const date = params.date ?? today;
+    const now = Date.now();
+    const act: ActivityLog = {
+      id: uuid(),
+      date,
+      loggedAt: now,
+      category: params.category,
+      name: params.name.trim(),
+      durationMin: Math.max(1, Math.round(params.durationMin)),
+      distanceKm:
+        params.distanceKm && params.distanceKm > 0
+          ? Number(params.distanceKm.toFixed(2))
+          : undefined,
+      intensity: params.intensity,
+      notes: params.notes?.trim() || undefined,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    await db.activities.put(act);
+    const xpSuffix = act.durationMin >= 20 ? ' · +50 XP' : '';
+    showToast('ACTIVITY LOGGED', `${act.name} ${act.durationMin} mnt${xpSuffix}`);
+    return act;
+  };
+
+  const softDeleteActivity = async (activityId: string) => {
+    await db.activities.update(activityId, { deletedAt: Date.now(), updatedAt: Date.now() });
+    showToast('DELETED', 'Aktivitas olahraga dihapus.', async () => {
+      await db.activities.update(activityId, { deletedAt: null, updatedAt: Date.now() });
+      showToast('SYSTEM', 'Aktivitas dikembalikan.');
+    });
+  };
+
+  const addCustomExercise = async (params: {
+    name: string;
+    muscle: string;
+    kind: 'compound' | 'isolation';
+    dayKey: PplDayKey;
+    repMin?: number;
+    repMax?: number;
+  }): Promise<Exercise> => {
+    const now = Date.now();
+    const ex: Exercise = {
+      id: `ex-custom-${uuid().slice(0, 8)}`,
+      name: params.name.trim(),
+      muscle: params.muscle.trim() || 'Custom',
+      kind: params.kind,
+      isMainLift: false,
+      repMin: params.repMin ?? (params.kind === 'compound' ? 6 : 8),
+      repMax: params.repMax ?? (params.kind === 'compound' ? 10 : 12),
+      defaultWorkingSets: params.kind === 'compound' ? 3 : 2,
+      allowDropSet: params.kind === 'isolation',
+      dayKey: params.dayKey,
+      sortOrder: 50,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    await db.exercises.put(ex);
+    showToast('EXERCISE ADDED', `${ex.name} ditambahkan ke ${params.dayKey.toUpperCase()}.`);
+    return ex;
+  };
+
   return {
     ready,
     today,
@@ -571,6 +656,7 @@ export function useRebuildData() {
     meals: activeMeals,
     exercises: activeExercises,
     sessions: activeSessions,
+    activities: activeActivities,
     sleeps: activeSleeps,
     weeks: activeWeeks,
     activeWorkoutSession,
@@ -613,6 +699,9 @@ export function useRebuildData() {
     startWorkoutSession,
     finishWorkoutSession,
     discardWorkoutSession,
+    logActivity,
+    softDeleteActivity,
+    addCustomExercise,
   };
 }
 
