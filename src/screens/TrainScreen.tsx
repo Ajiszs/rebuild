@@ -6,10 +6,10 @@ import { computeNextLiftTarget } from '../domain/calculations';
 import { formatShortDateId } from '../domain/dates';
 import { SpringSheet } from '../components/MotionPrimitives';
 
-const DAY_META: Record<PplDayKey, { title: string; subtitle: string }> = {
-  push: { title: 'Push Day', subtitle: 'Chest · Shoulders · Triceps' },
-  pull: { title: 'Pull Day', subtitle: 'Back · Rear Delt · Biceps' },
-  legs: { title: 'Legs Day', subtitle: 'Quads · Posterior Chain · Calves' },
+const DAY_META: Record<PplDayKey, { title: string; subtitle: string; color: string }> = {
+  push: { title: 'Push Day', subtitle: 'Chest · Shoulders · Triceps', color: '#F96706' },
+  pull: { title: 'Pull Day', subtitle: 'Back · Rear Delt · Biceps', color: '#2563EB' },
+  legs: { title: 'Legs Day', subtitle: 'Quads · Posterior Chain · Calves', color: '#10B981' },
 };
 
 export const TrainScreen: React.FC<{
@@ -22,7 +22,6 @@ export const TrainScreen: React.FC<{
   const queuedDay = pplOrder[(store.program?.nextDayIndex ?? 0) % 3];
   const [selectedDay, setSelectedDay] = useState<PplDayKey>(queuedDay);
 
-  // Add custom exercise sheet
   const [showAddEx, setShowAddEx] = useState(false);
   const [exName, setExName] = useState('');
   const [exMuscle, setExMuscle] = useState('');
@@ -45,7 +44,6 @@ export const TrainScreen: React.FC<{
     })
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  // Combined chronological history: Gym PPL + Multi-Sport Activities!
   const combinedHistory = React.useMemo(() => {
     const gymItems = finishedSessions.map((s) => ({
       kind: 'gym' as const,
@@ -85,358 +83,404 @@ export const TrainScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-3.5 pb-6">
-      {/* Header */}
-      <div className="flex items-end justify-between px-0.5 pt-0.5">
-        <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5A88B8]">
-            [TRAIN · PPL &amp; OLAHRAGA]
+    <div className="pb-6">
+      {/* Curved Header */}
+      <header
+        className="ath-header px-5 pb-5"
+        style={{ paddingTop: 'calc(16px + var(--safe-top))' }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[12px] font-semibold text-white/65">PPL &amp; Olahraga Bebas</div>
+            <h1 className="text-[24px] font-extrabold tracking-tight text-white">Train</h1>
           </div>
-          <h1 className="mt-0.5 text-[24px] font-semibold tracking-tight text-[#EDEDED]">Train</h1>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenSport}
-          className="btn-secondary flex items-center gap-1.5 px-3 py-2 font-mono text-[11px] text-[#EDEDED]"
-        >
-          <Footprints className="h-3.5 w-3.5 text-[#5A88B8]" />
-          + OLAHRAGA
-        </button>
-      </div>
-
-      {/* Segmented Control */}
-      <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-[#262626] bg-[#121212] p-1">
-        {(
-          [
-            { id: 'next', label: 'Latihan' },
-            { id: 'prs', label: 'PR & Lift' },
-            { id: 'history', label: `Riwayat (${combinedHistory.length})` },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setSubTab(t.id)}
-            className={`rounded-[7px] py-2 text-[13px] font-medium transition-system ${
-              subTab === t.id ? 'bg-[#223E5B] text-[#EDEDED]' : 'text-[#A1A1A1]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* TAB 1: ROLLING PPL QUEUE + ANY SPORT CARD */}
-      {subTab === 'next' && (
-        <div className="space-y-3.5">
-          {activeSession && (
-            <button
-              type="button"
-              onClick={onEnterActiveWorkout}
-              className="btn-primary flex w-full items-center justify-between p-4 text-left"
-            >
-              <div>
-                <div className="font-mono text-[10.5px] tracking-widest text-[#EDEDED]/80">
-                  [SESI AKTIF]
-                </div>
-                <div className="mt-0.5 text-[18px] font-semibold text-[#EDEDED]">
-                  Lanjut {DAY_META[activeSession.dayKey].title}
-                </div>
-                <div className="font-mono-num text-[12px] text-[#EDEDED]/80">
-                  {activeSession.sets.length} set tercatat
-                </div>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0A0A0A]/30">
-                <Play className="h-5 w-5 text-[#EDEDED]" />
-              </div>
-            </button>
-          )}
-
-          {/* Quick Any-Sport Banner */}
           <button
             type="button"
             onClick={onOpenSport}
-            className="pressable flex w-full items-center justify-between card-surface px-4 py-3 text-left"
+            className="pressable flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-extrabold text-white"
+            style={{ backgroundColor: 'var(--accent)' }}
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#262626] bg-[#18181B] shrink-0">
-                <Footprints className="h-4 w-4 text-[#5A88B8]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[14px] font-semibold text-[#EDEDED]">
-                  Lagi lari, basket, atau olahraga lain?
-                </div>
-                <div className="text-[12px] text-[#A1A1A1] truncate">
-                  Catat durasi &amp; jarak · +50 XP tanpa geser antrean PPL
-                </div>
-              </div>
-            </div>
-            <span className="font-mono text-[11px] text-[#5A88B8] shrink-0 ml-2">CATAT →</span>
+            <Footprints className="h-3.5 w-3.5" />+ Olahraga Lain
           </button>
+        </div>
 
-          {/* PPL Queue Selector */}
-          <div className="grid grid-cols-3 gap-2">
-            {pplOrder.map((dk) => {
-              const isQueued = dk === queuedDay;
-              const isSelected = dk === selectedDay;
-              return (
-                <button
-                  key={dk}
-                  type="button"
-                  onClick={() => setSelectedDay(dk)}
-                  className={`pressable rounded-[10px] border p-3 text-left ${
-                    isSelected
-                      ? 'border-[#5A88B8] bg-[#223E5B]'
-                      : 'border-[#262626] bg-[#121212]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[12px] font-semibold uppercase text-[#EDEDED]">
-                      {dk}
-                    </span>
-                    {isQueued && (
-                      <span className="rounded bg-[#0A0A0A]/45 px-1.5 py-[1px] font-mono text-[9px] text-[#5A88B8]">
-                        NEXT
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1.5 text-[11px] text-[#A1A1A1] truncate">
-                    {dk === 'legs'
-                      ? store.program?.legsUseRdlNext
-                        ? 'RDL week'
-                        : 'Deadlift'
-                      : DAY_META[dk].subtitle.split(' · ')[0]}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        {/* Segmented Control */}
+        <div className="mt-4 grid grid-cols-3 gap-1 rounded-[14px] bg-white/10 p-1">
+          {(
+            [
+              { id: 'next', label: 'Latihan' },
+              { id: 'prs', label: 'PR & Lift' },
+              { id: 'history', label: `Riwayat (${combinedHistory.length})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className="rounded-[11px] py-2 text-[12.5px] font-bold transition-system"
+              style={{
+                backgroundColor: subTab === t.id ? '#FFFFFF' : 'transparent',
+                color: subTab === t.id ? '#141519' : 'rgba(255,255,255,0.75)',
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </header>
 
-          {/* Selected Day Preview */}
-          <section className="card-surface p-4 space-y-3.5">
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="font-mono text-[10.5px] tracking-widest text-[#5A88B8]">
-                  {selectedDay === queuedDay ? '[ANTRIAN BERIKUTNYA]' : '[PILIH MANUAL]'}
-                </div>
-                <h2 className="mt-1 text-[20px] font-semibold tracking-tight text-[#EDEDED]">
-                  {DAY_META[selectedDay].title}
-                </h2>
-                <p className="text-[12.5px] text-[#A1A1A1]">{DAY_META[selectedDay].subtitle}</p>
-              </div>
+      <div className="px-4 pt-4 space-y-4">
+        {/* TAB 1: PPL + SPORT */}
+        {subTab === 'next' && (
+          <div className="space-y-4">
+            {activeSession && (
               <button
                 type="button"
-                onClick={() => setShowAddEx(true)}
-                className="btn-secondary flex items-center gap-1 px-2.5 py-1.5 font-mono text-[10.5px] text-[#A1A1A1]"
+                onClick={onEnterActiveWorkout}
+                className="pressable flex w-full items-center justify-between rounded-[22px] p-4 text-left text-white shadow-lg"
+                style={{ backgroundColor: 'var(--accent)' }}
               >
-                <Plus className="h-3.5 w-3.5" /> Gerakan
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-white/80">
+                    Sesi Sedang Berjalan
+                  </div>
+                  <div className="mt-0.5 text-[20px] font-extrabold">
+                    Lanjut {DAY_META[activeSession.dayKey].title}
+                  </div>
+                  <div className="text-[13px] font-semibold text-white/85 tabular">
+                    {activeSession.sets.length} set tercatat
+                  </div>
+                </div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20">
+                  <Play className="h-5 w-5 text-white" />
+                </div>
               </button>
-            </div>
+            )}
 
-            <div className="divide-y divide-[#222225]">
-              {previewExercises.map((ex) => {
-                const target = computeNextLiftTarget(ex, finishedSessions);
+            {/* Quick Sport Banner */}
+            <button
+              type="button"
+              onClick={onOpenSport}
+              className="pressable ath-card flex w-full items-center justify-between p-4 text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#8B5CF6] text-white">
+                  <Footprints className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14.5px] font-bold text-[var(--text-1)]">
+                    Lari, Basket, Futsal, atau lainnya?
+                  </div>
+                  <div className="text-[12px] text-[var(--text-2)] truncate">
+                    +50 XP · Tidak menggeser antrean PPL
+                  </div>
+                </div>
+              </div>
+              <span
+                className="shrink-0 ml-2 text-[12px] font-extrabold"
+                style={{ color: 'var(--accent)' }}
+              >
+                Catat →
+              </span>
+            </button>
+
+            {/* PPL Queue Selector */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {pplOrder.map((dk) => {
+                const isQueued = dk === queuedDay;
+                const isSelected = dk === selectedDay;
                 return (
-                  <div key={ex.id} className="flex items-center justify-between py-3 gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[14.5px] font-medium text-[#EDEDED]">{ex.name}</span>
-                        {ex.isMainLift && (
-                          <span className="rounded bg-[#223E5B]/80 px-1.5 py-[1px] font-mono text-[9px] text-[#EDEDED]">
-                            MAIN
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 font-mono text-[11px] text-[#6B6B6B]">
-                        {ex.defaultWorkingSets} set · {ex.repMin}–{ex.repMax} rep
-                        {ex.allowDropSet ? ' · +drop' : ''}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right font-mono-num text-[12px]">
-                      {target.targetWeightKg ? (
-                        <span className="rounded bg-[#18181B] px-2 py-1 text-[#EDEDED]">
-                          {target.targetWeightKg} kg × {target.targetReps}
+                  <button
+                    key={dk}
+                    type="button"
+                    onClick={() => setSelectedDay(dk)}
+                    className="pressable rounded-[18px] p-3.5 text-left transition-system"
+                    style={{
+                      backgroundColor: isSelected ? 'var(--accent)' : 'var(--surface)',
+                      color: isSelected ? '#FFFFFF' : 'var(--text-1)',
+                      border: isSelected ? '1px solid transparent' : '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[14px] font-extrabold uppercase">{dk}</span>
+                      {isQueued && (
+                        <span
+                          className="rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase"
+                          style={{
+                            backgroundColor: isSelected
+                              ? 'rgba(255,255,255,0.22)'
+                              : 'var(--accent-soft)',
+                            color: isSelected ? '#FFFFFF' : 'var(--accent)',
+                          }}
+                        >
+                          Next
                         </span>
-                      ) : (
-                        <span className="text-[#6B6B6B]">Baseline</span>
                       )}
                     </div>
-                  </div>
+                    <div
+                      className="mt-1.5 text-[11px] font-medium truncate"
+                      style={{ color: isSelected ? 'rgba(255,255,255,0.85)' : 'var(--text-2)' }}
+                    >
+                      {dk === 'legs'
+                        ? store.program?.legsUseRdlNext
+                          ? 'RDL week'
+                          : 'Deadlift'
+                        : DAY_META[dk].subtitle.split(' · ')[0]}
+                    </div>
+                  </button>
                 );
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={handleStart}
-              className="btn-primary flex w-full items-center justify-center gap-2 py-3.5 text-[15px] font-medium"
-            >
-              <Dumbbell className="h-4 w-4" />
-              {activeSession ? 'Buka Sesi Aktif' : `Mulai ${DAY_META[selectedDay].title}`}
-            </button>
-          </section>
-        </div>
-      )}
-
-      {/* TAB 2: PR & MAIN LIFTS */}
-      {subTab === 'prs' && (
-        <div className="space-y-3">
-          <div className="card-surface p-4">
-            <div className="font-mono text-[10.5px] tracking-widest text-[#A1A1A1]">
-              STRENGTH INDEX (TOTAL MAIN e1RM)
-            </div>
-            <div className="mt-1 font-mono-num text-[34px] font-semibold tracking-tight leading-none text-[#EDEDED]">
-              {store.stats?.strength.scoreKg ?? 0}
-              <span className="text-[14px] font-normal text-[#6B6B6B]"> kg</span>
-            </div>
-            <div className="mt-2 text-[12px] text-[#A1A1A1]">
-              Dihitung otomatis dari estimasi 1RM top set lift utama PPL (drop set tidak dihitung).
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {(store.stats?.strength.lifts ?? []).map((lift) => (
-              <div
-                key={lift.exerciseId}
-                className="flex items-center justify-between card-surface px-4 py-3.5"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-[7px] border ${
-                      lift.e1rm > 0
-                        ? 'border-[#5A88B8]/40 bg-[#223E5B]/45'
-                        : 'border-[#262626] bg-[#18181B]'
-                    }`}
+            {/* Selected Day Preview Card */}
+            <section className="ath-card p-5 space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span
+                    className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                   >
-                    <Trophy
-                      className={`h-4 w-4 ${lift.e1rm > 0 ? 'text-[#5A88B8]' : 'text-[#6B6B6B]'}`}
-                    />
-                  </div>
-                  <div>
-                    <div className="text-[14.5px] font-medium text-[#EDEDED]">{lift.name}</div>
-                    {lift.prevE1rm !== null && (
-                      <div className="font-mono-num text-[11px] text-[#6B6B6B]">
-                        14h lalu: {lift.prevE1rm} kg
-                      </div>
-                    )}
-                  </div>
+                    {selectedDay === queuedDay ? 'Jadwal Berikutnya' : 'Pilih Manual'}
+                  </span>
+                  <h2 className="mt-1.5 text-[21px] font-extrabold tracking-tight text-[var(--text-1)]">
+                    {DAY_META[selectedDay].title}
+                  </h2>
+                  <p className="text-[12.5px] text-[var(--text-2)]">
+                    {DAY_META[selectedDay].subtitle}
+                  </p>
                 </div>
-                <div className="text-right">
-                  {lift.e1rm > 0 ? (
-                    <div className="font-mono-num text-[17px] font-semibold text-[#EDEDED]">
-                      {lift.e1rm}{' '}
-                      <span className="text-[11px] font-normal text-[#A1A1A1]">kg</span>
-                    </div>
-                  ) : (
-                    <div className="font-mono text-[11px] text-[#6B6B6B]">Baseline</div>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddEx(true)}
+                  className="ath-btn-soft flex items-center gap-1 px-3 py-2 text-[12px]"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Gerakan
+                </button>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {/* TAB 3: COMBINED HISTORY (GYM PPL + ANY SPORT) */}
-      {subTab === 'history' && (
-        <div className="space-y-2">
-          {combinedHistory.length === 0 ? (
-            <div className="card-surface p-4 font-mono text-[12px] text-[#A1A1A1]">
-              <span className="text-[#5A88B8]">[SYSTEM]</span> Belum ada riwayat latihan atau
-              olahraga. Mulai sesi PPL atau catat lari/basket pertamamu.
-            </div>
-          ) : (
-            combinedHistory.slice(0, 30).map((item) => {
-              if (item.kind === 'gym') {
-                const sess = item.session;
-                const working = sess.sets.filter((s) => s.setType !== 'warmup');
-                const prs = sess.sets.filter((s) => s.isPR).length;
-                const durMin = sess.finishedAt
-                  ? Math.max(1, Math.round((sess.finishedAt - sess.startedAt) / 60_000))
-                  : 0;
-                return (
-                  <div key={sess.id} className="card-surface p-3.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded bg-[#223E5B] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-[#EDEDED]">
-                          {sess.dayKey}
-                        </span>
-                        <span className="text-[13px] font-medium text-[#A1A1A1]">
-                          {formatShortDateId(sess.date)}
-                        </span>
+              <div className="divide-y divide-[var(--border)]">
+                {previewExercises.map((ex) => {
+                  const target = computeNextLiftTarget(ex, finishedSessions);
+                  return (
+                    <div key={ex.id} className="flex items-center justify-between py-3 gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[14.5px] font-bold text-[var(--text-1)]">
+                            {ex.name}
+                          </span>
+                          {ex.isMainLift && (
+                            <span
+                              className="rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold"
+                              style={{
+                                backgroundColor: 'var(--accent-soft)',
+                                color: 'var(--accent)',
+                              }}
+                            >
+                              MAIN
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[12px] text-[var(--text-2)] tabular">
+                          {ex.defaultWorkingSets} set · {ex.repMin}–{ex.repMax} rep
+                          {ex.allowDropSet ? ' · drop set' : ''}
+                        </div>
                       </div>
-                      <div className="font-mono-num text-[12px] text-[#A1A1A1]">
-                        {working.length} set · {durMin} mnt
-                        {prs > 0 && (
-                          <span className="ml-1.5 text-[#5A88B8] font-semibold">· {prs} PR</span>
+                      <div className="shrink-0 text-right text-[12.5px] font-bold tabular">
+                        {target.targetWeightKg ? (
+                          <span className="rounded-[10px] bg-[var(--surface-2)] px-2.5 py-1 text-[var(--text-1)]">
+                            {target.targetWeightKg} kg × {target.targetReps}
+                          </span>
+                        ) : (
+                          <span className="text-[var(--text-3)]">Baseline</span>
                         )}
                       </div>
                     </div>
-                    <div className="mt-2 text-[12px] text-[#6B6B6B] truncate">
-                      {Array.from(new Set(sess.sets.map((s) => s.exerciseName))).join(' · ')}
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleStart}
+                className="ath-btn-accent flex w-full items-center justify-center gap-2 py-4 text-[15px]"
+              >
+                <Dumbbell className="h-5 w-5" />
+                {activeSession ? 'Buka Sesi Aktif' : `Mulai ${DAY_META[selectedDay].title}`}
+              </button>
+            </section>
+          </div>
+        )}
+
+        {/* TAB 2: PR & MAIN LIFTS */}
+        {subTab === 'prs' && (
+          <div className="space-y-3">
+            <div
+              className="rounded-[24px] p-5 text-white"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <div className="text-[12px] font-bold uppercase tracking-wider text-white/80">
+                Strength Index (Total Main e1RM)
+              </div>
+              <div className="mt-1 text-[38px] font-extrabold tracking-tight leading-none tabular">
+                {store.stats?.strength.scoreKg ?? 0}
+                <span className="text-[16px] font-bold text-white/80"> kg</span>
+              </div>
+              <div className="mt-2 text-[12.5px] font-medium text-white/85">
+                Otomatis dihitung dari top set lift utama PPL (drop set tidak dihitung).
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {(store.stats?.strength.lifts ?? []).map((lift) => (
+                <div
+                  key={lift.exerciseId}
+                  className="ath-card flex items-center justify-between px-4 py-3.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-10 w-10 items-center justify-center rounded-[13px] text-white"
+                      style={{
+                        backgroundColor: lift.e1rm > 0 ? 'var(--accent)' : 'var(--surface-2)',
+                        color: lift.e1rm > 0 ? '#FFFFFF' : 'var(--text-3)',
+                      }}
+                    >
+                      <Trophy className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-[14.5px] font-bold text-[var(--text-1)]">{lift.name}</div>
+                      {lift.prevE1rm !== null && (
+                        <div className="text-[11.5px] text-[var(--text-2)] tabular">
+                          14h lalu: {lift.prevE1rm} kg
+                        </div>
+                      )}
                     </div>
                   </div>
-                );
-              }
-
-              const act = item.activity;
-              return (
-                <div key={act.id} className="flex items-start justify-between gap-2 card-surface p-3.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded border border-[#5A88B8]/50 bg-[#18181B] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#5A88B8]">
-                        {act.name}
-                      </span>
-                      <span className="text-[13px] text-[#A1A1A1]">
-                        {formatShortDateId(act.date)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 font-mono-num text-[12.5px] text-[#EDEDED]">
-                      {act.durationMin} menit
-                      {act.distanceKm ? ` · ${act.distanceKm} km` : ''} ·{' '}
-                      <span className="text-[#A1A1A1] capitalize">{act.intensity}</span>
-                    </div>
-                    {act.notes && (
-                      <div className="mt-1 text-[12px] text-[#6B6B6B] truncate">{act.notes}</div>
+                  <div className="text-right tabular">
+                    {lift.e1rm > 0 ? (
+                      <div className="text-[18px] font-extrabold text-[var(--text-1)]">
+                        {lift.e1rm} <span className="text-[12px] text-[var(--text-2)]">kg</span>
+                      </div>
+                    ) : (
+                      <div className="text-[12px] font-semibold text-[var(--text-3)]">Baseline</div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => store.softDeleteActivity(act.id)}
-                    aria-label="Hapus aktivitas"
-                    className="p-1.5 text-[#6B6B6B] active:text-[#EDEDED]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: COMBINED HISTORY */}
+        {subTab === 'history' && (
+          <div className="space-y-2.5">
+            {combinedHistory.length === 0 ? (
+              <div className="ath-card p-5 text-[13.5px] text-[var(--text-2)]">
+                Belum ada riwayat latihan atau olahraga. Mulai sesi PPL atau catat lari/basket
+                pertamamu!
+              </div>
+            ) : (
+              combinedHistory.slice(0, 30).map((item) => {
+                if (item.kind === 'gym') {
+                  const sess = item.session;
+                  const working = sess.sets.filter((s) => s.setType !== 'warmup');
+                  const prs = sess.sets.filter((s) => s.isPR).length;
+                  const durMin = sess.finishedAt
+                    ? Math.max(1, Math.round((sess.finishedAt - sess.startedAt) / 60_000))
+                    : 0;
+                  return (
+                    <div key={sess.id} className="ath-card p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white"
+                            style={{ backgroundColor: DAY_META[sess.dayKey].color }}
+                          >
+                            {sess.dayKey}
+                          </span>
+                          <span className="text-[13px] font-semibold text-[var(--text-2)]">
+                            {formatShortDateId(sess.date)}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] font-bold text-[var(--text-1)] tabular">
+                          {working.length} set · {durMin} mnt
+                          {prs > 0 && (
+                            <span className="ml-1.5" style={{ color: 'var(--accent)' }}>
+                              · {prs} PR
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-2 text-[12px] text-[var(--text-3)] truncate">
+                        {Array.from(new Set(sess.sets.map((s) => s.exerciseName))).join(' · ')}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const act = item.activity;
+                return (
+                  <div
+                    key={act.id}
+                    className="ath-card flex items-start justify-between gap-2 p-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-[#8B5CF6] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                          {act.name}
+                        </span>
+                        <span className="text-[13px] font-semibold text-[var(--text-2)]">
+                          {formatShortDateId(act.date)}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 text-[14px] font-bold text-[var(--text-1)] tabular">
+                        {act.durationMin} menit
+                        {act.distanceKm ? ` · ${act.distanceKm} km` : ''} ·{' '}
+                        <span className="text-[var(--text-2)] capitalize">{act.intensity}</span>
+                      </div>
+                      {act.notes && (
+                        <div className="mt-1 text-[12px] text-[var(--text-3)] truncate">
+                          {act.notes}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => store.softDeleteActivity(act.id)}
+                      aria-label="Hapus aktivitas"
+                      className="p-2 text-[var(--text-3)] active:text-[#F43F5E]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Add Custom Exercise Sheet */}
       <SpringSheet
         open={showAddEx}
         onClose={() => setShowAddEx(false)}
-        title={`[TAMBAH GERAKAN · ${selectedDay.toUpperCase()}]`}
+        title={`Tambah Gerakan · ${selectedDay.toUpperCase()}`}
       >
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           <input
             type="text"
             value={exName}
             onChange={(e) => setExName(e.target.value)}
             placeholder="Nama gerakan (mis. Cable Row, Dumbbell Bench)"
-            className="w-full rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+            className="ath-inset w-full px-3.5 py-3 text-[var(--text-1)] placeholder-[var(--text-3)] outline-none"
           />
           <input
             type="text"
             value={exMuscle}
             onChange={(e) => setExMuscle(e.target.value)}
             placeholder="Target otot opsional (mis. Chest, Lats, Quads)"
-            className="w-full rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+            className="ath-inset w-full px-3.5 py-3 text-[var(--text-1)] placeholder-[var(--text-3)] outline-none"
           />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(
               [
                 { id: 'compound', label: 'Compound (6–10 rep)' },
@@ -447,11 +491,11 @@ export const TrainScreen: React.FC<{
                 key={k.id}
                 type="button"
                 onClick={() => setExKind(k.id)}
-                className={`pressable rounded-[8px] border py-2.5 text-[12px] font-medium ${
-                  exKind === k.id
-                    ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                    : 'border-[#262626] bg-[#18181B] text-[#A1A1A1]'
-                }`}
+                className="pressable rounded-[14px] py-3 text-[12.5px] font-bold"
+                style={{
+                  backgroundColor: exKind === k.id ? 'var(--accent)' : 'var(--surface-2)',
+                  color: exKind === k.id ? '#FFFFFF' : 'var(--text-2)',
+                }}
               >
                 {k.label}
               </button>
@@ -461,7 +505,7 @@ export const TrainScreen: React.FC<{
             type="button"
             disabled={!exName.trim()}
             onClick={handleAddCustomExercise}
-            className="btn-primary w-full py-3 text-[15px] font-medium disabled:opacity-40"
+            className="ath-btn-accent w-full py-3.5 text-[15px] disabled:opacity-40"
           >
             Simpan ke {DAY_META[selectedDay].title}
           </button>

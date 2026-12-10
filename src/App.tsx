@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useRebuildData } from './hooks/useRebuildData';
-import { HudBar } from './components/HudBar';
 import { BottomNav, type TabId } from './components/BottomNav';
 import { QuickLogSheet, type QuickLogView } from './components/QuickLogSheet';
 import { SportActivitySheet } from './components/SportActivitySheet';
@@ -14,17 +13,27 @@ import { StatusScreen } from './screens/StatusScreen';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import { SpringSheet } from './components/MotionPrimitives';
+import {
+  applyThemeToDocument,
+  loadAccentId,
+  loadThemeMode,
+  type AccentId,
+  type ThemeMode,
+} from './domain/theme';
 import type { AppMode } from './types/domain';
 
 const QUICK_MODES: { id: AppMode; label: string; desc: string }[] = [
-  { id: 'normal', label: 'NORMAL', desc: 'Target harian & latihan penuh' },
-  { id: 'ujian', label: 'UJIAN', desc: 'Target latihan turun ke 2×, beban disesuaikan' },
-  { id: 'sakit', label: 'SAKIT', desc: 'Fokus pulih, tidak dihitung gagal' },
-  { id: 'libur', label: 'LIBUR', desc: 'Target lebih santai saat pulang/libur' },
+  { id: 'normal', label: 'Normal', desc: 'Target harian & latihan penuh' },
+  { id: 'ujian', label: 'Ujian', desc: 'Target latihan turun ke 2×, beban disesuaikan' },
+  { id: 'sakit', label: 'Sakit', desc: 'Fokus pulih, tidak dihitung gagal' },
+  { id: 'libur', label: 'Libur', desc: 'Target lebih santai saat pulang/libur' },
 ];
 
 export function App() {
   const store = useRebuildData();
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+  const [accentId, setAccentId] = useState<AccentId>(() => loadAccentId());
+
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [quickLogOpen, setQuickLogOpen] = useState(false);
   const [quickLogView, setQuickLogView] = useState<QuickLogView>('menu');
@@ -34,10 +43,17 @@ export function App() {
   const [openStatusSettings, setOpenStatusSettings] = useState(false);
   const [modePickerOpen, setModePickerOpen] = useState(false);
 
+  useEffect(() => {
+    applyThemeToDocument(themeMode, accentId);
+  }, [themeMode, accentId]);
+
   if (!store.ready || !store.profile) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#0A0A0A] font-mono text-[12px] text-[#6B6B6B]">
-        [REBUILD] Memuat data lokal…
+      <div
+        className="flex min-h-dvh items-center justify-center text-[14px] font-bold"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text-3)' }}
+      >
+        Memuat REBUILD…
       </div>
     );
   }
@@ -58,24 +74,18 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-dvh bg-[#0A0A0A] text-[#EDEDED]">
-        <HudBar
-          level={store.levelProgress}
-          trendKg={store.weightEta.currentTrendKg}
-          weeklyRateKg={store.weightEta.weeklyRateKg}
-          weightCount={store.weights.length}
-          mode={store.todayMode}
-          onModeTap={() => setModePickerOpen(true)}
-        />
-
+      <div
+        className="min-h-dvh"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text-1)' }}
+      >
         <PwaUpdateBanner />
 
         <main
-          className="mx-auto max-w-md px-4 pt-3"
+          className="mx-auto max-w-md"
           style={{
             paddingBottom: store.activeWorkoutSession
-              ? 'calc(126px + var(--safe-bottom))'
-              : 'calc(84px + var(--safe-bottom))',
+              ? 'calc(132px + var(--safe-bottom))'
+              : 'calc(88px + var(--safe-bottom))',
           }}
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -97,6 +107,7 @@ export function App() {
                     setOpenStatusSettings(true);
                   }}
                   onOpenSport={() => setSportSheetOpen(true)}
+                  onOpenModePicker={() => setModePickerOpen(true)}
                 />
               )}
 
@@ -119,6 +130,10 @@ export function App() {
               {activeTab === 'status' && (
                 <StatusScreen
                   store={store}
+                  themeMode={themeMode}
+                  accentId={accentId}
+                  onChangeTheme={setThemeMode}
+                  onChangeAccent={setAccentId}
                   openSettingsDirectly={openStatusSettings}
                   onClearSettingsFlag={() => setOpenStatusSettings(false)}
                 />
@@ -127,7 +142,7 @@ export function App() {
           </AnimatePresence>
         </main>
 
-        {/* Bottom Tab Navigation + Center (+) */}
+        {/* Floating Modern Athletic Bottom Navigation */}
         <BottomNav
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -146,7 +161,7 @@ export function App() {
           />
         )}
 
-        {/* Draggable Quick-Log Bottom Sheet */}
+        {/* Draggable Quick-Log Bottom Sheet (with Weight Ruler!) */}
         <QuickLogSheet
           open={quickLogOpen}
           initialView={quickLogView}
@@ -175,33 +190,39 @@ export function App() {
         <SpringSheet
           open={modePickerOpen}
           onClose={() => setModePickerOpen(false)}
-          title="[MODE HARI INI]"
+          title="Mode Hari Ini"
         >
           <div className="grid grid-cols-2 gap-2.5">
-            {QUICK_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={async () => {
-                  await store.setAppMode(m.id);
-                  setModePickerOpen(false);
-                }}
-                className={`pressable rounded-[10px] border p-3.5 text-left ${
-                  store.todayMode === m.id
-                    ? 'border-[#5A88B8] bg-[#223E5B]'
-                    : 'border-[#262626] bg-[#0A0A0A]'
-                }`}
-              >
-                <div className="font-mono text-[12px] font-semibold text-[#EDEDED]">
-                  {m.label}
-                </div>
-                <div className="mt-1 text-[11px] text-[#A1A1A1] leading-snug">{m.desc}</div>
-              </button>
-            ))}
+            {QUICK_MODES.map((m) => {
+              const active = store.todayMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={async () => {
+                    await store.setAppMode(m.id);
+                    setModePickerOpen(false);
+                  }}
+                  className="pressable rounded-[16px] p-4 text-left"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--inset)',
+                    color: active ? '#FFFFFF' : 'var(--text-1)',
+                    border: active ? '1px solid transparent' : '1px solid var(--border)',
+                  }}
+                >
+                  <div className="text-[15px] font-extrabold">{m.label}</div>
+                  <div
+                    className="mt-1 text-[12px] leading-snug"
+                    style={{ color: active ? 'rgba(255,255,255,0.85)' : 'var(--text-2)' }}
+                  >
+                    {m.desc}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </SpringSheet>
 
-        {/* System Toast & Level-Up Overlay */}
         <SystemToast toast={store.toast} onDismiss={store.dismissToast} />
         <LevelUpOverlay
           level={store.levelUpBanner?.level ?? null}

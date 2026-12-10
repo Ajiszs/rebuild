@@ -67,78 +67,86 @@ export const SportActivitySheet: React.FC<{
   };
 
   return (
-    <SpringSheet open={open} onClose={onClose} title="[CATAT OLAHRAGA LAIN]">
+    <SpringSheet open={open} onClose={onClose} title="Catat Olahraga">
       <div className="space-y-4">
-        {/* Sport Preset Chips */}
-        <div className="grid grid-cols-4 gap-1.5">
-          {SPORT_PRESETS.map((sp) => (
-            <button
-              key={sp.id}
-              type="button"
-              onClick={() => handleSelectCategory(sp.id)}
-              className={`pressable rounded-[8px] border px-2 py-2 text-[12px] font-medium truncate ${
-                category === sp.id
-                  ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                  : 'border-[#262626] bg-[#18181B] text-[#A1A1A1]'
-              }`}
-            >
-              {sp.label}
-            </button>
-          ))}
+        <div className="grid grid-cols-4 gap-2">
+          {SPORT_PRESETS.map((sp) => {
+            const active = category === sp.id;
+            return (
+              <button
+                key={sp.id}
+                type="button"
+                onClick={() => handleSelectCategory(sp.id)}
+                className="pressable rounded-[14px] px-2 py-2.5 text-[12px] font-bold truncate"
+                style={{
+                  backgroundColor: active ? 'var(--accent)' : 'var(--surface-2)',
+                  color: active ? '#FFFFFF' : 'var(--text-2)',
+                }}
+              >
+                {sp.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Custom Sport Name */}
         {category === 'custom' && (
           <input
             type="text"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
             placeholder="Nama olahraga (mis. Boxing, Padel, Kalistenik)"
-            className="w-full rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+            className="ath-inset w-full px-3.5 py-3 text-[var(--text-1)] placeholder-[var(--text-3)] outline-none"
           />
         )}
 
-        {/* Duration + Quick Presets */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10.5px] tracking-wider text-[#A1A1A1]">
-              DURASI (MENIT)
-            </span>
-            <span className="font-mono text-[10.5px] text-[#5A88B8]">
-              {durationMin >= 20 ? '+50 XP · MASUK TARGET MINGGUAN' : '<20 mnt (hanya tercatat)'}
+            <span className="text-[12px] font-bold text-[var(--text-2)]">Durasi (menit)</span>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              style={{
+                backgroundColor: durationMin >= 20 ? 'var(--accent-soft)' : 'var(--surface-2)',
+                color: durationMin >= 20 ? 'var(--accent)' : 'var(--text-3)',
+              }}
+            >
+              {durationMin >= 20 ? '+50 XP · Masuk target' : '<20 mnt'}
             </span>
           </div>
+
           <div className="flex gap-1.5">
             {DURATION_CHIPS.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setDurationMin(m)}
-                className={`pressable flex-1 rounded-[7px] border py-1.5 font-mono-num text-[12px] ${
-                  durationMin === m
-                    ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                    : 'border-[#262626] bg-[#18181B] text-[#A1A1A1]'
-                }`}
+                className="pressable flex-1 rounded-[12px] py-2 text-[12.5px] font-bold tabular"
+                style={{
+                  backgroundColor: durationMin === m ? 'var(--accent)' : 'var(--surface-2)',
+                  color: durationMin === m ? '#FFFFFF' : 'var(--text-2)',
+                }}
               >
                 {m}m
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="card-inset p-2.5 block">
-              <span className="block font-mono text-[10px] text-[#A1A1A1]">MENIT</span>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="ath-inset p-3.5 block">
+              <span className="block text-[10.5px] font-bold text-[var(--text-3)]">MENIT</span>
               <input
                 type="number"
                 inputMode="numeric"
                 value={durationMin}
                 onChange={(e) => setDurationMin(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                className="mt-1 w-full bg-transparent font-mono-num text-[20px] font-semibold text-[#EDEDED] outline-none"
+                className="mt-1 w-full bg-transparent text-[22px] font-extrabold text-[var(--text-1)] outline-none tabular"
               />
             </label>
 
             {selectedPreset.hasDistance || category === 'custom' ? (
-              <label className="card-inset p-2.5 block">
-                <span className="block font-mono text-[10px] text-[#A1A1A1]">JARAK (KM · OPSIONAL)</span>
+              <label className="ath-inset p-3.5 block">
+                <span className="block text-[10.5px] font-bold text-[var(--text-3)]">
+                  JARAK (KM · OPSIONAL)
+                </span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -146,39 +154,39 @@ export const SportActivitySheet: React.FC<{
                   value={distanceKm}
                   onChange={(e) => setDistanceKm(e.target.value)}
                   placeholder="mis. 5.0"
-                  className="mt-1 w-full bg-transparent font-mono-num text-[20px] font-semibold text-[#EDEDED] placeholder-[#6B6B6B] outline-none"
+                  className="mt-1 w-full bg-transparent text-[22px] font-extrabold text-[var(--text-1)] placeholder-[var(--text-3)] outline-none tabular"
                 />
               </label>
             ) : (
-              <div className="card-inset p-2.5 flex flex-col justify-center">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#5A88B8]">
+              <div className="ath-inset p-3.5 flex flex-col justify-center">
+                <div
+                  className="flex items-center gap-1.5 text-[11px] font-extrabold"
+                  style={{ color: 'var(--accent)' }}
+                >
                   <Flame className="h-3.5 w-3.5" />
-                  ANTRIAN PPL AMAN
+                  Antrean PPL Aman
                 </div>
-                <div className="mt-1 text-[11px] text-[#6B6B6B]">
-                  Tidak menggeser giliran Push/Pull/Legs.
+                <div className="mt-1 text-[11.5px] text-[var(--text-2)] leading-snug">
+                  Tidak menggeser jadwal Push/Pull/Legs.
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Intensity */}
         <div className="space-y-1.5">
-          <span className="block font-mono text-[10.5px] tracking-wider text-[#A1A1A1]">
-            INTENSITAS
-          </span>
+          <span className="block text-[12px] font-bold text-[var(--text-2)]">Intensitas</span>
           <div className="grid grid-cols-3 gap-2">
             {INTENSITIES.map((it) => (
               <button
                 key={it.id}
                 type="button"
                 onClick={() => setIntensity(it.id)}
-                className={`pressable rounded-[8px] border py-2 text-[13px] font-medium ${
-                  intensity === it.id
-                    ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                    : 'border-[#262626] bg-[#18181B] text-[#A1A1A1]'
-                }`}
+                className="pressable rounded-[14px] py-2.5 text-[13px] font-bold"
+                style={{
+                  backgroundColor: intensity === it.id ? 'var(--accent)' : 'var(--surface-2)',
+                  color: intensity === it.id ? '#FFFFFF' : 'var(--text-2)',
+                }}
               >
                 {it.label}
               </button>
@@ -186,21 +194,20 @@ export const SportActivitySheet: React.FC<{
           </div>
         </div>
 
-        {/* Optional Note */}
         <input
           type="text"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Catatan opsional (mis. 5v5 full court, pace 6:30)"
-          className="w-full rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+          className="ath-inset w-full px-3.5 py-3 text-[var(--text-1)] placeholder-[var(--text-3)] outline-none"
         />
 
         <button
           type="button"
           onClick={handleSave}
-          className="btn-primary flex w-full items-center justify-center gap-2 py-3.5 text-[15px] font-medium"
+          className="ath-btn-accent flex w-full items-center justify-center gap-2 py-4 text-[15px]"
         >
-          <Check className="h-4 w-4" />
+          <Check className="h-5 w-5" />
           Simpan {category === 'custom' ? customName.trim() || 'Olahraga' : selectedPreset.label} (
           {durationMin} mnt)
         </button>

@@ -8,21 +8,24 @@ export const TrendWeightChart: React.FC<{
 }> = ({ points, targetWeightKg }) => {
   if (points.length < 3) {
     return (
-      <div className="card-inset p-5 text-center space-y-1.5">
-        <div className="font-mono text-[11.5px] text-[#A1A1A1]">
-          <span className="text-[#5A88B8]">[SYSTEM]</span> Trend muncul setelah 3 kali timbang.
+      <div className="ath-inset p-5 text-center space-y-2">
+        <div className="text-[13px] font-bold text-[var(--text-2)]">
+          Grafik trend muncul setelah 3 kali timbang pagi.
         </div>
-        <div className="flex items-center justify-center gap-1.5 pt-1">
+        <div className="flex items-center justify-center gap-2 pt-1">
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className={`h-1.5 w-8 rounded-full ${
-                i < points.length ? 'bg-[#5A88B8]' : 'bg-[#262626]'
-              }`}
+              className="h-2 w-10 rounded-full"
+              style={{
+                backgroundColor: i < points.length ? 'var(--accent)' : 'var(--surface-2)',
+              }}
             />
           ))}
         </div>
-        <div className="font-mono-num text-[11px] text-[#6B6B6B]">{points.length}/3</div>
+        <div className="text-[12px] font-bold text-[var(--text-3)] tabular">
+          {points.length} dari 3
+        </div>
       </div>
     );
   }
@@ -38,7 +41,7 @@ export const TrendWeightChart: React.FC<{
   const ySpan = Math.max(1, yMax - yMin);
 
   const W = 320;
-  const H = 154;
+  const H = 156;
   const padL = 32;
   const padR = 10;
   const padT = 14;
@@ -61,19 +64,25 @@ export const TrendWeightChart: React.FC<{
   return (
     <div className="w-full overflow-hidden">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none">
-        {/* Horizontal Gridlines */}
         {[yMax, midVal, yMin].map((val) => {
           const y = yAt(val);
           return (
             <g key={val}>
-              <line x1={padL} x2={W - padR} y1={y} y2={y} stroke="#222225" strokeWidth="1" />
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y}
+                y2={y}
+                stroke="var(--border)"
+                strokeWidth="1"
+              />
               <text
                 x={padL - 6}
                 y={y + 3}
                 textAnchor="end"
-                fill="#6B6B6B"
+                fill="var(--text-3)"
                 fontSize="9"
-                fontFamily="JetBrains Mono, monospace"
+                fontWeight="700"
               >
                 {val.toFixed(0)}
               </text>
@@ -81,10 +90,8 @@ export const TrendWeightChart: React.FC<{
           );
         })}
 
-        {/* Subtle flat navy tint under trend line */}
-        <path d={areaPath} fill="#223E5B" fillOpacity="0.16" />
+        <path d={areaPath} fill="var(--accent)" fillOpacity="0.14" />
 
-        {/* Target dashed line if within bounds */}
         {targetWeightKg >= yMin && targetWeightKg <= yMax && (
           <g>
             <line
@@ -92,74 +99,63 @@ export const TrendWeightChart: React.FC<{
               x2={W - padR}
               y1={yAt(targetWeightKg)}
               y2={yAt(targetWeightKg)}
-              stroke="#5A88B8"
-              strokeOpacity="0.5"
-              strokeDasharray="3 3"
-              strokeWidth="1"
+              stroke="var(--accent)"
+              strokeOpacity="0.6"
+              strokeDasharray="4 4"
+              strokeWidth="1.2"
             />
             <text
               x={W - padR}
-              y={yAt(targetWeightKg) - 3}
+              y={yAt(targetWeightKg) - 4}
               textAnchor="end"
-              fill="#5A88B8"
-              fontSize="8"
-              fontFamily="JetBrains Mono, monospace"
+              fill="var(--accent)"
+              fontSize="8.5"
+              fontWeight="800"
             >
-              TARGET {targetWeightKg}kg
+              Target {targetWeightKg} kg
             </text>
           </g>
         )}
 
-        {/* Raw weigh-in dots (faded text-3) */}
         {visible.map((p, idx) => (
           <circle
             key={p.date}
             cx={xAt(idx)}
             cy={yAt(p.rawKg)}
-            r="2"
-            fill="#6B6B6B"
-            fillOpacity="0.65"
+            r="2.2"
+            fill="var(--text-3)"
+            fillOpacity="0.55"
           />
         ))}
 
-        {/* EMA Trend Line */}
         <path
           d={linePath}
           fill="none"
-          stroke="#5A88B8"
-          strokeWidth="2.2"
+          stroke="var(--accent)"
+          strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Latest trend point */}
         <circle
           cx={xAt(visible.length - 1)}
           cy={yAt(visible[visible.length - 1].trendKg)}
-          r="3.5"
-          fill="#EDEDED"
-          stroke="#5A88B8"
-          strokeWidth="1.8"
+          r="4.2"
+          fill="#FFFFFF"
+          stroke="var(--accent)"
+          strokeWidth="2.5"
         />
 
-        {/* X Labels */}
-        <text
-          x={padL}
-          y={H - 5}
-          textAnchor="start"
-          fill="#6B6B6B"
-          fontSize="8.5"
-          fontFamily="JetBrains Mono, monospace"
-        >
+        <text x={padL} y={H - 5} textAnchor="start" fill="var(--text-3)" fontSize="9" fontWeight="600">
           {formatShortDateId(visible[0].date)}
         </text>
         <text
           x={W - padR}
           y={H - 5}
           textAnchor="end"
-          fill="#6B6B6B"
-          fontSize="8.5"
-          fontFamily="JetBrains Mono, monospace"
+          fill="var(--text-3)"
+          fontSize="9"
+          fontWeight="600"
         >
           {formatShortDateId(visible[visible.length - 1].date)}
         </text>
@@ -168,6 +164,9 @@ export const TrendWeightChart: React.FC<{
   );
 };
 
+/**
+ * Weekly Bar Chart with floating score badge on active/highest bar (persis Uplift Score di referensi!)
+ */
 export const ConsistencyCard: React.FC<{
   days: DayConsistency[];
   averagePercent: number;
@@ -178,8 +177,16 @@ export const ConsistencyCard: React.FC<{
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
   const selectedDay = selectedDayIdx !== null ? days[selectedDayIdx] : null;
 
+  // Highlight bar: selected bar, else best elapsed day
+  const bestIdx = days.reduce((best, d, i) => {
+    if (d.isFuture) return best;
+    if (best === -1) return i;
+    return d.ratio >= days[best].ratio ? i : best;
+  }, -1);
+  const highlightIdx = selectedDayIdx !== null ? selectedDayIdx : bestIdx;
+
   const W = 320;
-  const H = 92;
+  const H = 90;
   const padL = 26;
   const padR = 8;
   const padT = 10;
@@ -196,74 +203,78 @@ export const ConsistencyCard: React.FC<{
     .join(' ');
 
   return (
-    <section className="card-surface p-4 space-y-4">
+    <section className="ath-card p-5 space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <div className="font-mono text-[10.5px] tracking-[0.14em] text-[#A1A1A1]">
-            CONSISTENCY
+          <div className="text-[16px] font-extrabold tracking-tight text-[var(--text-1)]">
+            Skor Konsistensi
           </div>
-          <div className="mt-1 text-[13px] text-[#A1A1A1]">
-            Rata-rata{' '}
-            <span className="font-mono-num font-semibold text-[#EDEDED]">{averagePercent}%</span> ·
-            Gym{' '}
-            <span className="font-mono-num font-semibold text-[#5A88B8]">
+          <div className="mt-0.5 text-[12.5px] font-semibold text-[var(--text-2)] tabular">
+            Rata-rata <strong className="text-[var(--text-1)]">{averagePercent}%</strong> · Latihan{' '}
+            <strong style={{ color: 'var(--accent)' }}>
               {workoutsDone}/{workoutTarget}
-            </span>
+            </strong>
           </div>
         </div>
-        <span className="font-mono text-[9.5px] text-[#6B6B6B]">TAP BAR</span>
+        <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-2)]">
+          Mingguan
+        </span>
       </div>
 
-      {/* 7-Day Bar Chart (Mon - Sun) */}
-      <div className="relative pt-4">
+      {/* 7-Day Chunky Rounded Bar Chart with Floating Pill Badge */}
+      <div className="relative pt-7">
         <div
-          className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[#5A88B8]/55"
-          style={{ bottom: `${28 + (averagePercent / 100) * 76}px` }}
+          className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--border)]"
+          style={{ bottom: `${28 + (averagePercent / 100) * 82}px` }}
         />
 
-        <div className="grid grid-cols-7 gap-2 items-end h-[112px]">
+        <div className="grid grid-cols-7 gap-2 items-end h-[118px]">
           {days.map((d, idx) => {
-            const barHeight = d.isFuture ? 76 : Math.max(8, Math.round(d.ratio * 76));
-            const isSelected = selectedDayIdx === idx;
-            const isSpecialMode = d.mode !== 'normal';
-            const barColor = d.isFuture
-              ? 'border border-dashed border-[#262626] bg-transparent'
-              : isSpecialMode
-                ? 'bg-[#223E5B] border border-[#5A88B8]/65'
-                : d.ratio >= 0.75
-                  ? 'bg-[#5A88B8]'
-                  : d.ratio > 0
-                    ? 'bg-[#6B6B6B]'
-                    : 'bg-[#222225]';
+            const barHeight = d.isFuture ? 80 : Math.max(12, Math.round(d.ratio * 82));
+            const isHighlighted = idx === highlightIdx && !d.isFuture;
+            const pctVal = Math.round(d.ratio * 100);
 
             return (
               <button
                 key={d.date}
                 type="button"
-                onClick={() => setSelectedDayIdx(isSelected ? null : idx)}
-                className="flex flex-col items-center justify-end gap-1.5 h-full"
+                onClick={() => setSelectedDayIdx(selectedDayIdx === idx ? null : idx)}
+                className="relative flex flex-col items-center justify-end gap-1.5 h-full"
               >
-                <span className="font-mono-num text-[10px] text-[#A1A1A1]">
-                  {d.isFuture ? '—' : `${d.completed}/${d.total}`}
-                </span>
-                <div
-                  className={`w-full max-w-[28px] rounded-[5px] transition-system ${barColor} ${
-                    isSelected ? 'ring-1 ring-[#EDEDED] ring-offset-1 ring-offset-[#121212]' : ''
-                  }`}
-                  style={{ height: `${barHeight}px` }}
-                />
-                <div className="flex items-center gap-0.5">
+                {/* Floating Score Pill Badge above highlighted bar (persis referensi "86"!) */}
+                {isHighlighted ? (
                   <span
-                    className={`font-mono text-[10px] ${
-                      isSelected ? 'text-[#EDEDED] font-semibold' : 'text-[#6B6B6B]'
-                    }`}
+                    className="rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm tabular"
+                    style={{ backgroundColor: 'var(--header-bg)' }}
                   >
-                    {d.dayLabel}
+                    {pctVal}
                   </span>
-                  {isSpecialMode && !d.isFuture && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#5A88B8]" title={d.mode} />
-                  )}
-                </div>
+                ) : (
+                  <span className="text-[10px] font-bold text-[var(--text-3)] tabular">
+                    {d.isFuture ? '' : `${d.completed}/${d.total}`}
+                  </span>
+                )}
+
+                <div
+                  className="w-full max-w-[30px] rounded-[10px] transition-system"
+                  style={{
+                    height: `${barHeight}px`,
+                    backgroundColor: d.isFuture
+                      ? 'transparent'
+                      : isHighlighted
+                        ? 'var(--accent)'
+                        : d.ratio >= 0.75
+                          ? 'var(--accent-soft)'
+                          : 'var(--surface-2)',
+                    border: d.isFuture ? '1.5px dashed var(--border)' : 'none',
+                  }}
+                />
+                <span
+                  className="text-[11px] font-bold"
+                  style={{ color: isHighlighted ? 'var(--text-1)' : 'var(--text-3)' }}
+                >
+                  {d.dayLabel}
+                </span>
               </button>
             );
           })}
@@ -272,23 +283,35 @@ export const ConsistencyCard: React.FC<{
 
       {/* Tap Day Breakdown */}
       {selectedDay && (
-        <div className="card-inset p-3 space-y-1.5">
-          <div className="flex items-center justify-between font-mono text-[11px]">
-            <span className="text-[#EDEDED]">
+        <div className="ath-inset p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-[12px] font-bold">
+            <span className="text-[var(--text-1)]">
               {selectedDay.dayLabel}, {formatShortDateId(selectedDay.date)}
             </span>
-            <span className="text-[#5A88B8] uppercase">
-              {selectedDay.isFuture ? 'BELUM LEWAT' : selectedDay.mode}
+            <span
+              className="rounded-full px-2 py-0.5 text-[10.5px] uppercase"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
+              {selectedDay.isFuture ? 'Belum lewat' : selectedDay.mode}
             </span>
           </div>
           {!selectedDay.isFuture && (
-            <div className="space-y-1 pt-0.5">
+            <div className="space-y-1">
               {selectedDay.quests.map((q) => (
-                <div key={q.id} className="flex items-center gap-2 text-[12px]">
-                  <span className={`font-mono ${q.completed ? 'text-[#5A88B8]' : 'text-[#6B6B6B]'}`}>
-                    {q.completed ? '[✓]' : '[ ]'}
+                <div key={q.id} className="flex items-center gap-2 text-[12.5px]">
+                  <span
+                    className="font-extrabold"
+                    style={{ color: q.completed ? '#10B981' : 'var(--text-3)' }}
+                  >
+                    {q.completed ? '✓' : '○'}
                   </span>
-                  <span className={q.completed ? 'text-[#EDEDED]' : 'text-[#6B6B6B]'}>
+                  <span
+                    className={
+                      q.completed
+                        ? 'font-semibold text-[var(--text-1)]'
+                        : 'text-[var(--text-3)]'
+                    }
+                  >
                     {q.title}
                   </span>
                 </div>
@@ -300,10 +323,10 @@ export const ConsistencyCard: React.FC<{
 
       {/* 12-Week Trend Line */}
       {trend12Weeks.length > 0 && (
-        <div className="border-t border-[#222225] pt-3 space-y-1.5">
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#A1A1A1]">
-            <span>TREN 12 MINGGU (%)</span>
-            <span>WORKOUT/MINGGU</span>
+        <div className="border-t border-[var(--border)] pt-3.5 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-3)]">
+            <span>Tren 12 Minggu (%)</span>
+            <span>Latihan / Minggu</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
             {[100, 50, 0].map((v) => (
@@ -313,16 +336,16 @@ export const ConsistencyCard: React.FC<{
                   x2={W - padR}
                   y1={yAt(v)}
                   y2={yAt(v)}
-                  stroke="#222225"
+                  stroke="var(--border)"
                   strokeWidth="1"
                 />
                 <text
                   x={padL - 4}
                   y={yAt(v) + 3}
                   textAnchor="end"
-                  fill="#6B6B6B"
-                  fontSize="8"
-                  fontFamily="JetBrains Mono, monospace"
+                  fill="var(--text-3)"
+                  fontSize="8.5"
+                  fontWeight="700"
                 >
                   {v}
                 </text>
@@ -331,20 +354,20 @@ export const ConsistencyCard: React.FC<{
             <path
               d={trendPath}
               fill="none"
-              stroke="#5A88B8"
-              strokeWidth="2"
+              stroke="var(--accent)"
+              strokeWidth="2.4"
               strokeLinejoin="round"
             />
             {trend12Weeks.map((pt, idx) => (
               <g key={pt.weekStart}>
-                <circle cx={xAt(idx)} cy={yAt(pt.percent)} r="2.3" fill="#5A88B8" />
+                <circle cx={xAt(idx)} cy={yAt(pt.percent)} r="2.8" fill="var(--accent)" />
                 <text
                   x={xAt(idx)}
                   y={H - 4}
                   textAnchor="middle"
-                  fill={pt.workoutsDone >= pt.workoutTarget ? '#5A88B8' : '#6B6B6B'}
-                  fontSize="7.5"
-                  fontFamily="JetBrains Mono, monospace"
+                  fill={pt.workoutsDone >= pt.workoutTarget ? 'var(--accent)' : 'var(--text-3)'}
+                  fontSize="8"
+                  fontWeight="700"
                 >
                   {pt.workoutsDone}/{pt.workoutTarget}
                 </text>

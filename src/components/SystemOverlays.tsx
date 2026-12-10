@@ -1,4 +1,5 @@
 import React from 'react';
+import { Award, CheckCircle2, X } from 'lucide-react';
 import type { ToastMessage } from '../hooks/useRebuildData';
 
 export const SystemToast: React.FC<{
@@ -10,13 +11,28 @@ export const SystemToast: React.FC<{
   return (
     <div
       className="fixed left-4 right-4 z-50 mx-auto max-w-md animate-toast pointer-events-auto"
-      style={{ bottom: 'calc(78px + var(--safe-bottom))' }}
+      style={{ bottom: 'calc(84px + var(--safe-bottom))' }}
     >
-      <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#303036] bg-[#141416]/95 backdrop-blur-md px-3.5 py-2.5">
-        <div className="min-w-0 font-mono text-[11.5px] leading-snug text-[#EDEDED] truncate">
-          <span className="text-[#5A88B8] font-semibold mr-1.5">[{toast.tag}]</span>
-          <span>{toast.text}</span>
+      <div
+        className="flex items-center justify-between gap-3 rounded-[18px] px-4 py-3 shadow-xl"
+        style={{
+          backgroundColor: 'var(--header-bg)',
+          color: '#FFFFFF',
+          border: '1px solid rgba(255,255,255,0.08)',
+        }}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <CheckCircle2 className="h-4 w-4 text-white" />
+          </div>
+          <div className="min-w-0 text-[13px] font-semibold leading-snug text-white truncate">
+            {toast.text}
+          </div>
         </div>
+
         {toast.undo ? (
           <button
             type="button"
@@ -25,18 +41,19 @@ export const SystemToast: React.FC<{
               onDismiss();
               if (fn) await fn();
             }}
-            className="shrink-0 rounded-[6px] border border-[#5A88B8]/50 bg-[#223E5B] px-2.5 py-1 font-mono text-[11px] font-medium text-[#EDEDED] active:opacity-80"
+            className="shrink-0 rounded-[10px] px-3 py-1.5 text-[12px] font-bold text-white active:opacity-80"
+            style={{ backgroundColor: 'var(--accent)' }}
           >
-            UNDO
+            Urungkan
           </button>
         ) : (
           <button
             type="button"
             onClick={onDismiss}
-            className="shrink-0 font-mono text-[13px] text-[#6B6B6B] px-1"
+            className="shrink-0 p-1 text-white/60 active:text-white"
             aria-label="Tutup notifikasi"
           >
-            ×
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -56,25 +73,26 @@ export const LevelUpOverlay: React.FC<{
       role="button"
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Escape' && onDismiss()}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0A0A0A]/90 backdrop-blur-sm px-6 animate-levelup"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm px-6"
     >
-      <div className="w-full max-w-xs rounded-[12px] border border-[#5A88B8]/70 bg-[#223E5B] p-7 text-center">
-        <div className="font-mono text-[11px] tracking-[0.2em] text-[#EDEDED]/80">
-          [LEVEL UP]
+      <div
+        className="w-full max-w-xs rounded-[28px] p-7 text-center text-white shadow-2xl"
+        style={{ backgroundColor: 'var(--accent)' }}
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[18px] bg-white/20">
+          <Award className="h-8 w-8 text-white" />
         </div>
-        <div className="mt-2 font-mono-num text-[44px] font-bold tracking-tight text-[#EDEDED] leading-none">
-          LV {level}
+        <div className="mt-4 text-[12px] font-bold uppercase tracking-[0.16em] text-white/85">
+          Naik Level!
         </div>
-        <div className="mx-auto my-4 flex justify-center gap-1">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i} className="h-[4px] w-4 rounded-[1px] bg-[#5A88B8]" />
-          ))}
+        <div className="mt-1 text-[48px] font-extrabold tracking-tight leading-none tabular">
+          Level {level}
         </div>
-        <div className="text-[13px] text-[#EDEDED]/90">
-          Konsistensi tercatat. Lanjut jalan.
+        <div className="mt-3 text-[14px] font-medium text-white/90">
+          Konsistensi kamu makin solid. Terus gas!
         </div>
-        <div className="mt-4 font-mono text-[10px] tracking-widest text-[#EDEDED]/55">
-          TAP UNTUK LANJUT
+        <div className="mt-5 inline-block rounded-full bg-white/20 px-4 py-1.5 text-[12px] font-bold text-white">
+          Tap untuk lanjut
         </div>
       </div>
     </div>

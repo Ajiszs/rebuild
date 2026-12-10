@@ -1,39 +1,85 @@
 @import "tailwindcss";
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
-@import "@fontsource/inter/latin-700.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+@import "@fontsource/plus-jakarta-sans/latin-800.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
-@import "@fontsource/jetbrains-mono/latin-700.css";
 
 @theme {
-  --color-bg: #0A0A0A;
-  --color-surface: #121212;
-  --color-raised: #1A1A1A;
-  --color-line: #262626;
-  --color-text-1: #EDEDED;
-  --color-text-2: #A1A1A1;
-  --color-text-3: #6B6B6B;
-  --color-accent: #223E5B;
-  --color-accent-hi: #5A88B8;
-  --color-error: #E5484D;
-
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root {
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --bg: #111216;
+  --surface: #1A1C22;
+  --surface-2: #23262F;
+  --inset: #13151A;
+  --border: #2A2E39;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+
+  --text-1: #FFFFFF;
+  --text-2: #9EA4B8;
+  --text-3: #6C7286;
+
+  --header-bg: #17191F;
+  --header-text: #FFFFFF;
+  --header-muted: #9EA4B8;
+
+  --btn-dark-bg: #FFFFFF;
+  --btn-dark-text: #111216;
+
+  --accent: #F96706;
+  --accent-hover: #E05A00;
+  --accent-soft: rgba(249, 103, 6, 0.16);
+  --accent-text: #FFFFFF;
+
+  --nav-bg: rgba(22, 24, 30, 0.92);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F4F5F7;
+  --surface: #FFFFFF;
+  --surface-2: #EDEEF2;
+  --inset: #F6F7F9;
+  --border: #E5E7EC;
+  --border-subtle: rgba(17, 18, 22, 0.06);
+
+  --text-1: #141519;
+  --text-2: #5F6577;
+  --text-3: #8F95A6;
+
+  /* Dramatic curved charcoal header persis referensi! */
+  --header-bg: #16171B;
+  --header-text: #FFFFFF;
+  --header-muted: #A1A6B4;
+
+  --btn-dark-bg: #16171B;
+  --btn-dark-text: #FFFFFF;
+
+  --accent: #F96706;
+  --accent-hover: #E05A00;
+  --accent-soft: rgba(249, 103, 6, 0.12);
+  --accent-text: #FFFFFF;
+
+  --nav-bg: rgba(255, 255, 255, 0.94);
+  --shadow-card: 0 4px 20px rgba(17, 18, 22, 0.05);
 }
 
 html,
 body {
-  background-color: #0A0A0A;
-  color: #EDEDED;
+  background-color: var(--bg);
+  color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.45;
@@ -42,9 +88,10 @@ body {
   -webkit-font-smoothing: antialiased;
   margin: 0;
   padding: 0;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Safari iOS prevents auto-zoom only when form inputs are >= 16px */
+/* Safari iOS anti-zoom on focus */
 input,
 select,
 textarea {
@@ -56,62 +103,81 @@ textarea {
 }
 
 .font-mono-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
-/* Flat crisp card surface with 1px hairline border (zero shadow/gradient) */
-.card-surface {
-  background-color: #121212;
-  border: 1px solid #262626;
-  border-radius: 10px;
+/* Chunky modern athletic cards */
+.ath-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
 }
 
-.card-inset {
-  background-color: #0A0A0A;
-  border: 1px solid #222224;
-  border-radius: 8px;
+.ath-inset {
+  background-color: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
 
-.btn-primary {
-  background-color: #223E5B;
-  border: 1px solid rgba(90, 136, 184, 0.55);
-  color: #EDEDED;
-  border-radius: 8px;
-  transition: transform 140ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
-}
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.985);
-  background-color: #1D354E;
+.ath-header {
+  background-color: var(--header-bg);
+  color: var(--header-text);
+  border-bottom-left-radius: 28px;
+  border-bottom-right-radius: 28px;
 }
 
-.btn-secondary {
-  background-color: #1A1A1A;
-  border: 1px solid #262626;
-  color: #EDEDED;
-  border-radius: 8px;
-  transition: transform 140ms ease-out, background-color 160ms ease-out;
+.ath-btn-accent {
+  background-color: var(--accent);
+  color: var(--accent-text);
+  border-radius: 16px;
+  font-weight: 700;
+  transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease;
 }
-.btn-secondary:active:not(:disabled) {
-  transform: scale(0.985);
-  background-color: #222225;
+.ath-btn-accent:active:not(:disabled) {
+  transform: scale(0.98);
+  background-color: var(--accent-hover);
+}
+
+.ath-btn-dark {
+  background-color: var(--btn-dark-bg);
+  color: var(--btn-dark-text);
+  border-radius: 16px;
+  font-weight: 700;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.ath-btn-dark:active:not(:disabled) {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.ath-btn-soft {
+  background-color: var(--surface-2);
+  color: var(--text-1);
+  border-radius: 14px;
+  font-weight: 600;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.ath-btn-soft:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .pressable {
-  transition: transform 140ms ease-out, opacity 140ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+  transition: transform 140ms ease, opacity 140ms ease;
 }
 .pressable:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .transition-system {
-  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(12px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -119,62 +185,17 @@ textarea {
   }
 }
 
-@keyframes sheetUp {
-  from {
-    opacity: 0.4;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes levelUpPop {
-  0% {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 .animate-toast {
-  animation: toastIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-sheet {
-  animation: sheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-fade {
-  animation: fadeIn 180ms ease-out forwards;
-}
-
-.animate-levelup {
-  animation: levelUpPop 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: toastIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-toast,
-  .animate-sheet,
-  .animate-fade,
-  .animate-levelup,
   .transition-system,
   .pressable,
-  .btn-primary,
-  .btn-secondary {
+  .ath-btn-accent,
+  .ath-btn-dark,
+  .ath-btn-soft {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -182,13 +203,6 @@ textarea {
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-::-webkit-scrollbar-track {
-  background: #0A0A0A;
-}
-::-webkit-scrollbar-thumb {
-  background: #262626;
-  border-radius: 4px;
+  width: 0px;
+  height: 0px;
 }

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { RebuildStore } from '../hooks/useRebuildData';
 import type { WeeklyCommitment } from '../types/domain';
 import { getPresetCommitments } from '../domain/seed';
 import { formatShortDateId } from '../domain/dates';
+import { SpringSheet } from './MotionPrimitives';
 
 export const WeeklyReportModal: React.FC<{
   open: boolean;
@@ -24,7 +25,7 @@ export const WeeklyReportModal: React.FC<{
     }
   }, [open, store.currentWeekRecord]);
 
-  if (!open || !store.weekConsistency) return null;
+  if (!store.weekConsistency) return null;
 
   const toggleKey = (key: string) => {
     const next = new Set(selectedKeys);
@@ -45,61 +46,55 @@ export const WeeklyReportModal: React.FC<{
   const { averagePercent, workoutsDone, workoutTarget, days } = store.weekConsistency;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0A0A0A]/85 p-3">
-      <div
-        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-[10px] border border-[#262626] bg-[#121212] p-4 space-y-4"
-        style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="font-mono text-[11px] text-[#5A88B8]">[WEEKLY REPORT CARD]</div>
-            <div className="text-[16px] font-semibold text-[#EDEDED]">
-              Minggu {formatShortDateId(store.currentWeekStart)}
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="p-1 text-[#A1A1A1]">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
+    <SpringSheet
+      open={open}
+      onClose={onClose}
+      title={`Laporan Minggu ${formatShortDateId(store.currentWeekStart)}`}
+    >
+      <div className="space-y-4">
         {/* Key Numbers */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-[8px] border border-[#262626] bg-[#0A0A0A] p-2.5">
-            <div className="font-mono text-[10px] text-[#A1A1A1]">KONSISTENSI</div>
-            <div className="mt-1 font-mono-num text-[20px] font-semibold text-[#EDEDED]">
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="ath-inset p-3 text-center">
+            <div className="text-[10.5px] font-bold text-[var(--text-3)]">KONSISTENSI</div>
+            <div className="mt-1 text-[22px] font-extrabold text-[var(--text-1)] tabular">
               {averagePercent}%
             </div>
           </div>
-          <div className="rounded-[8px] border border-[#262626] bg-[#0A0A0A] p-2.5">
-            <div className="font-mono text-[10px] text-[#A1A1A1]">WORKOUT</div>
-            <div className="mt-1 font-mono-num text-[20px] font-semibold text-[#5A88B8]">
+          <div className="ath-inset p-3 text-center">
+            <div className="text-[10.5px] font-bold text-[var(--text-3)]">LATIHAN</div>
+            <div
+              className="mt-1 text-[22px] font-extrabold tabular"
+              style={{ color: 'var(--accent)' }}
+            >
               {workoutsDone}/{workoutTarget}
             </div>
           </div>
-          <div className="rounded-[8px] border border-[#262626] bg-[#0A0A0A] p-2.5">
-            <div className="font-mono text-[10px] text-[#A1A1A1]">TREND KG</div>
-            <div className="mt-1 font-mono-num text-[20px] font-semibold text-[#EDEDED]">
+          <div className="ath-inset p-3 text-center">
+            <div className="text-[10.5px] font-bold text-[var(--text-3)]">TREND KG</div>
+            <div className="mt-1 text-[22px] font-extrabold text-[var(--text-1)] tabular">
               {store.weightEta.currentTrendKg?.toFixed(1) ?? '--'}
             </div>
           </div>
         </div>
 
-        {/* Mini 7-day consistency bar strip */}
-        <div className="rounded-[8px] border border-[#262626] bg-[#0A0A0A] p-3">
-          <div className="grid grid-cols-7 gap-1.5 items-end h-14">
+        {/* Mini 7-day strip */}
+        <div className="ath-inset p-3.5">
+          <div className="grid grid-cols-7 gap-2 items-end h-16">
             {days.map((d) => (
               <div key={d.date} className="flex flex-col items-center gap-1 h-full justify-end">
                 <div
-                  className={`w-full rounded-[3px] ${
-                    d.isFuture
-                      ? 'border border-dashed border-[#262626]'
+                  className="w-full rounded-[6px]"
+                  style={{
+                    height: d.isFuture ? '36px' : `${Math.max(6, Math.round(d.ratio * 38))}px`,
+                    backgroundColor: d.isFuture
+                      ? 'transparent'
                       : d.ratio >= 0.75
-                        ? 'bg-[#5A88B8]'
-                        : 'bg-[#6B6B6B]'
-                  }`}
-                  style={{ height: d.isFuture ? '36px' : `${Math.max(5, Math.round(d.ratio * 36))}px` }}
+                        ? 'var(--accent)'
+                        : 'var(--surface-2)',
+                    border: d.isFuture ? '1.5px dashed var(--border)' : 'none',
+                  }}
                 />
-                <span className="font-mono text-[9px] text-[#6B6B6B]">{d.dayLabel}</span>
+                <span className="text-[10px] font-bold text-[var(--text-3)]">{d.dayLabel}</span>
               </div>
             ))}
           </div>
@@ -107,25 +102,26 @@ export const WeeklyReportModal: React.FC<{
 
         {/* Sleep Campaign Next Step */}
         {store.sleepWindow && (
-          <div className="rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2.5 text-[12px] text-[#A1A1A1]">
-            <span className="font-mono text-[11px] text-[#5A88B8]">[SLEEP WINDOW] </span>
-            Minggu #{store.sleepWindow.weekNumber}: tidur ≤{' '}
-            <span className="font-mono-num text-[#EDEDED]">{store.sleepWindow.maxBedTime}</span> ·
-            bangun ~<span className="font-mono-num text-[#EDEDED]">{store.sleepWindow.targetWakeTime}</span>
+          <div className="ath-inset px-4 py-3 text-[12.5px] text-[var(--text-2)]">
+            <strong className="text-[var(--text-1)]">
+              Sleep Window Minggu #{store.sleepWindow.weekNumber}:
+            </strong>{' '}
+            tidur ≤ <strong style={{ color: 'var(--accent)' }}>{store.sleepWindow.maxBedTime}</strong>{' '}
+            · bangun ~{store.sleepWindow.targetWakeTime}
           </div>
         )}
 
         {/* Choose <= 3 Weekly Commitments */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] text-[#A1A1A1]">
-              PILIH KOMITMEN MINGGU INI (MAKS 3)
+            <span className="text-[13px] font-extrabold text-[var(--text-1)]">
+              Pilih Komitmen Minggu Ini (Maks 3)
             </span>
-            <span className="font-mono-num text-[11px] text-[#5A88B8]">
+            <span className="text-[12px] font-extrabold tabular" style={{ color: 'var(--accent)' }}>
               {selectedKeys.size}/3
             </span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {presets.map((p) => {
               const checked = selectedKeys.has(p.key);
               const disabled = !checked && selectedKeys.size >= 3;
@@ -135,14 +131,16 @@ export const WeeklyReportModal: React.FC<{
                   type="button"
                   disabled={disabled}
                   onClick={() => toggleKey(p.key)}
-                  className={`flex w-full items-center justify-between rounded-[8px] border px-3 py-2.5 text-left text-[13px] transition-system ${
-                    checked
-                      ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                      : 'border-[#262626] bg-[#0A0A0A] text-[#A1A1A1]'
-                  } ${disabled ? 'opacity-40' : ''}`}
+                  className={`pressable flex w-full items-center justify-between rounded-[16px] px-4 py-3 text-left text-[13.5px] font-bold ${
+                    disabled ? 'opacity-40' : ''
+                  }`}
+                  style={{
+                    backgroundColor: checked ? 'var(--accent)' : 'var(--surface-2)',
+                    color: checked ? '#FFFFFF' : 'var(--text-1)',
+                  }}
                 >
                   <span>{p.label}</span>
-                  <span className="font-mono text-[11px]">{checked ? '[✓]' : '[ ]'}</span>
+                  <span>{checked ? '✓' : '○'}</span>
                 </button>
               );
             })}
@@ -152,12 +150,12 @@ export const WeeklyReportModal: React.FC<{
         <button
           type="button"
           onClick={handleSave}
-          className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#5A88B8]/50 bg-[#223E5B] py-3 text-[15px] font-medium text-[#EDEDED]"
+          className="ath-btn-dark flex w-full items-center justify-center gap-2 py-4 text-[14.5px]"
         >
-          <Check className="h-4 w-4" />
-          Kunci Komitmen (+100 XP jika semua terpenuhi)
+          <Check className="h-5 w-5" />
+          Kunci Komitmen (+100 XP jika semua tercapai)
         </button>
       </div>
-    </div>
+    </SpringSheet>
   );
 };

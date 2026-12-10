@@ -7,11 +7,11 @@ import { db } from '../db/database';
 import { uuid } from '../domain/seed';
 
 const SET_TYPE_LABELS: Record<SetType, string> = {
-  warmup: 'WARM',
-  top: 'TOP',
-  backoff: 'BACK',
-  straight: 'SET',
-  drop: 'DROP',
+  warmup: 'Warm-up',
+  top: 'Top Set',
+  backoff: 'Back-off',
+  straight: 'Set',
+  drop: 'Drop Set',
 };
 
 export const ActiveWorkoutView: React.FC<{
@@ -34,7 +34,9 @@ export const ActiveWorkoutView: React.FC<{
   const [quickExName, setQuickExName] = useState('');
 
   const restEndAt = store.metaMap.restTimerEndAt ? Number(store.metaMap.restTimerEndAt) : null;
-  const restTotalSec = store.metaMap.restTimerTotalSec ? Number(store.metaMap.restTimerTotalSec) : 120;
+  const restTotalSec = store.metaMap.restTimerTotalSec
+    ? Number(store.metaMap.restTimerTotalSec)
+    : 120;
   const [nowTs, setNowTs] = useState(Date.now());
 
   useEffect(() => {
@@ -44,7 +46,9 @@ export const ActiveWorkoutView: React.FC<{
 
   const restRemainingSec = restEndAt ? Math.max(0, Math.ceil((restEndAt - nowTs) / 1000)) : 0;
   const restPct =
-    restRemainingSec > 0 ? Math.min(100, Math.round((restRemainingSec / Math.max(1, restTotalSec)) * 100)) : 0;
+    restRemainingSec > 0
+      ? Math.min(100, Math.round((restRemainingSec / Math.max(1, restTotalSec)) * 100))
+      : 0;
 
   const setRestTimer = async (seconds: number) => {
     const endAt = Date.now() + seconds * 1000;
@@ -61,7 +65,11 @@ export const ActiveWorkoutView: React.FC<{
     const nextRem = Math.ceil((nextEnd - Date.now()) / 1000);
     await db.meta.bulkPut([
       { key: 'restTimerEndAt', value: String(nextEnd), updatedAt: Date.now() },
-      { key: 'restTimerTotalSec', value: String(Math.max(restTotalSec, nextRem)), updatedAt: Date.now() },
+      {
+        key: 'restTimerTotalSec',
+        value: String(Math.max(restTotalSec, nextRem)),
+        updatedAt: Date.now(),
+      },
     ]);
     setNowTs(Date.now());
   };
@@ -187,7 +195,7 @@ export const ActiveWorkoutView: React.FC<{
     await setRestTimer(selectedExercise.kind === 'compound' ? 120 : 75);
 
     if (isPR) {
-      store.showToast('NEW RECORD', `${selectedExercise.name} e1RM ${e1rm} kg · +20 XP`);
+      store.showToast('REKOR BARU', `${selectedExercise.name} e1RM ${e1rm} kg (+20 XP)`);
     } else if (setType === 'top' && selectedExercise.kind === 'compound') {
       setSetType('backoff');
       setWeightKg((w) => Math.max(5, Number((w * 0.9).toFixed(1))));
@@ -199,7 +207,7 @@ export const ActiveWorkoutView: React.FC<{
     const updatedSets = session.sets.filter((s) => s.id !== setId);
     await db.sessions.update(session.id, { sets: updatedSets, updatedAt: Date.now() });
     if (removed) {
-      store.showToast('DELETED', 'Set dihapus.', async () => {
+      store.showToast('DIHAPUS', 'Set dihapus.', async () => {
         const cur = await db.sessions.get(session.id);
         if (!cur) return;
         await db.sessions.update(session.id, {
@@ -221,26 +229,33 @@ export const ActiveWorkoutView: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[#0A0A0A] text-[#EDEDED]"
-      style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
+      className="fixed inset-0 z-50 flex flex-col"
+      style={{
+        backgroundColor: 'var(--bg)',
+        color: 'var(--text-1)',
+        paddingBottom: 'var(--safe-bottom)',
+      }}
     >
-      {/* Top Bar with Explicit Back Button (iOS standalone PWA requirement) */}
-      <header className="flex items-center justify-between border-b border-[#222225] bg-[#0A0A0A]/90 backdrop-blur-xl px-4 py-3">
+      {/* Curved Athletic Workout Header */}
+      <header
+        className="ath-header flex items-center justify-between px-4 pb-4"
+        style={{ paddingTop: 'calc(14px + var(--safe-top))' }}
+      >
         <button
           type="button"
           onClick={onMinimize}
-          className="btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-[13px]"
+          className="pressable flex items-center gap-1.5 rounded-[12px] bg-white/12 px-3 py-2 text-[13px] font-bold text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali</span>
+          Kembali
         </button>
 
         <div className="text-center">
-          <div className="font-mono text-[12px] font-semibold tracking-[0.14em] text-[#5A88B8]">
-            {session.dayKey.toUpperCase()} DAY
+          <div className="text-[16px] font-extrabold uppercase tracking-tight text-white">
+            {session.dayKey} Day
           </div>
-          <div className="font-mono-num text-[11px] text-[#A1A1A1]">
-            {workingSetCount} working set · {elapsedMin} mnt
+          <div className="text-[12px] font-semibold text-white/70 tabular">
+            {workingSetCount} set · {elapsedMin} mnt
           </div>
         </div>
 
@@ -250,14 +265,15 @@ export const ActiveWorkoutView: React.FC<{
             await store.finishWorkoutSession(session.id);
             onFinished();
           }}
-          className="btn-primary px-3.5 py-1.5 font-mono text-[12px] font-medium"
+          className="pressable rounded-[12px] px-4 py-2 text-[13px] font-extrabold text-white"
+          style={{ backgroundColor: 'var(--accent)' }}
         >
-          SELESAI
+          Selesai
         </button>
       </header>
 
       {/* Scrollable Exercise List */}
-      <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3 pb-32 mx-auto w-full max-w-md">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 pb-32 mx-auto w-full max-w-md">
         {dayExercises.map((ex) => {
           const exSets = session.sets.filter((s) => s.exerciseId === ex.id);
           const doneWorking = exSets.filter((s) => s.setType !== 'warmup').length;
@@ -267,99 +283,98 @@ export const ActiveWorkoutView: React.FC<{
           return (
             <div
               key={ex.id}
-              className={`rounded-[10px] border transition-system ${
-                isOpen ? 'border-[#5A88B8]/70 bg-[#121212]' : 'border-[#262626] bg-[#121212]'
-              }`}
+              className="ath-card overflow-hidden transition-system"
+              style={isOpen ? { borderColor: 'var(--accent)', borderWidth: '2px' } : undefined}
             >
-              {/* Exercise Header */}
               <button
                 type="button"
                 onClick={() => (isOpen ? setSelectedExId(null) : openExerciseLogger(ex))}
-                className="flex w-full items-center justify-between gap-2 p-3.5 text-left"
+                className="flex w-full items-center justify-between gap-2 p-4 text-left"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[15px] font-semibold text-[#EDEDED]">{ex.name}</span>
+                    <span className="text-[15.5px] font-extrabold text-[var(--text-1)]">
+                      {ex.name}
+                    </span>
                     {ex.isMainLift && (
-                      <span className="rounded bg-[#223E5B] px-1.5 py-[1px] font-mono text-[9.5px] text-[#EDEDED]">
+                      <span
+                        className="rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      >
                         MAIN
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#A1A1A1]">
+                  <div className="mt-0.5 text-[12px] font-medium text-[var(--text-2)]">
                     {ex.repMin}–{ex.repMax} rep · {target.hint}
                   </div>
                 </div>
 
-                {/* Visual Set Dots */}
                 <div className="shrink-0 flex flex-col items-end gap-1">
                   <div className="flex items-center gap-1">
                     {Array.from({ length: Math.max(ex.defaultWorkingSets, doneWorking) }).map(
                       (_, idx) => (
                         <span
                           key={idx}
-                          className={`h-2 w-2 rounded-full transition-system ${
-                            idx < doneWorking ? 'bg-[#5A88B8]' : 'bg-[#262626]'
-                          }`}
+                          className="h-2.5 w-2.5 rounded-full transition-system"
+                          style={{
+                            backgroundColor:
+                              idx < doneWorking ? 'var(--accent)' : 'var(--surface-2)',
+                          }}
                         />
                       )
                     )}
                   </div>
-                  <span className="font-mono-num text-[10px] text-[#6B6B6B]">
+                  <span className="text-[11px] font-bold text-[var(--text-3)] tabular">
                     {doneWorking}/{ex.defaultWorkingSets}
                   </span>
                 </div>
               </button>
 
-              {/* Logged Sets */}
               {exSets.length > 0 && (
-                <div className="border-t border-[#222225] divide-y divide-[#222225] px-3.5">
+                <div className="border-t border-[var(--border)] divide-y divide-[var(--border)] px-4">
                   {exSets.map((st, idx) => (
-                    <div key={st.id} className="flex items-center justify-between py-2.5 text-[13px]">
+                    <div key={st.id} className="flex items-center justify-between py-2.5 text-[13.5px]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-[10px] text-[#6B6B6B] w-4">#{idx + 1}</span>
-                        <span className="rounded border border-[#262626] bg-[#18181B] px-1.5 py-0.5 font-mono text-[9.5px] text-[#A1A1A1]">
+                        <span className="text-[11px] font-bold text-[var(--text-3)] w-5 tabular">
+                          #{idx + 1}
+                        </span>
+                        <span className="rounded-md bg-[var(--surface-2)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--text-2)]">
                           {SET_TYPE_LABELS[st.setType]}
                         </span>
                         {st.setType === 'drop' && st.drops ? (
-                          <span className="font-mono-num text-[#EDEDED] truncate">
+                          <span className="font-bold text-[var(--text-1)] truncate tabular">
                             {st.drops.map((d) => `${d.weightKg}×${d.reps}`).join(' → ')}
                           </span>
                         ) : (
-                          <span className="font-mono-num font-medium text-[#EDEDED]">
+                          <span className="font-extrabold text-[var(--text-1)] tabular">
                             {st.weightKg} kg × {st.reps}
                           </span>
                         )}
                         {st.isPR && (
-                          <span className="flex items-center gap-0.5 rounded bg-[#223E5B] px-1.5 py-0.5 font-mono text-[9.5px] text-[#EDEDED]">
-                            <Trophy className="h-2.5 w-2.5 text-[#5A88B8]" /> PR
+                          <span
+                            className="flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            <Trophy className="h-3 w-3" /> PR
                           </span>
                         )}
                       </div>
                       <button
                         type="button"
                         onClick={() => handleDeleteSet(st.id)}
-                        className="p-1 text-[#6B6B6B] active:text-[#EDEDED]"
+                        className="p-1.5 text-[var(--text-3)] active:text-[#F43F5E]"
                         aria-label="Hapus set"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Expanded Set Logger */}
               {isOpen && (
-                <div className="border-t border-[#222225] bg-[#0A0A0A] p-3.5 space-y-3 rounded-b-[10px]">
-                  {target.lastWeightKg === null && (
-                    <div className="font-mono text-[11px] text-[#A1A1A1]">
-                      <span className="text-[#5A88B8]">[SYSTEM]</span> Sesi pertama = baseline.
-                      Catat apa adanya.
-                    </div>
-                  )}
-
-                  {/* Set Type Selector */}
+                <div className="border-t border-[var(--border)] bg-[var(--inset)] p-4 space-y-3.5">
                   <div className="flex gap-1.5 flex-wrap">
                     {(
                       ex.kind === 'compound'
@@ -370,11 +385,11 @@ export const ActiveWorkoutView: React.FC<{
                         key={t}
                         type="button"
                         onClick={() => setSetType(t)}
-                        className={`pressable flex-1 rounded-[7px] border py-1.5 font-mono text-[11px] ${
-                          setType === t
-                            ? 'border-[#5A88B8] bg-[#223E5B] text-[#EDEDED]'
-                            : 'border-[#262626] bg-[#18181B] text-[#A1A1A1]'
-                        }`}
+                        className="pressable flex-1 rounded-[12px] py-2 text-[12px] font-bold"
+                        style={{
+                          backgroundColor: setType === t ? 'var(--accent)' : 'var(--surface-2)',
+                          color: setType === t ? '#FFFFFF' : 'var(--text-2)',
+                        }}
                       >
                         {SET_TYPE_LABELS[t]}
                       </button>
@@ -383,12 +398,14 @@ export const ActiveWorkoutView: React.FC<{
 
                   {setType === 'drop' ? (
                     <div className="space-y-2">
-                      <div className="font-mono text-[10px] text-[#A1A1A1]">
-                        DROP SET · BEBAN TURUN DALAM 1 BARIS
+                      <div className="text-[11px] font-bold text-[var(--text-2)]">
+                        Drop set (beban turun dalam 1 baris)
                       </div>
                       {dropEntries.map((d, i) => (
                         <div key={i} className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[#6B6B6B] w-6">#{i + 1}</span>
+                          <span className="text-[12px] font-bold text-[var(--text-3)] w-6">
+                            #{i + 1}
+                          </span>
                           <input
                             type="number"
                             inputMode="decimal"
@@ -400,9 +417,9 @@ export const ActiveWorkoutView: React.FC<{
                                 prev.map((x, idx) => (idx === i ? { ...x, weightKg: val } : x))
                               );
                             }}
-                            className="w-20 rounded-[7px] border border-[#262626] bg-[#121212] px-2 py-1.5 text-center font-mono-num text-[#EDEDED]"
+                            className="w-20 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-center font-extrabold text-[var(--text-1)] tabular"
                           />
-                          <span className="text-[#6B6B6B] font-mono text-[12px]">kg ×</span>
+                          <span className="text-[var(--text-3)] font-bold text-[12px]">kg ×</span>
                           <input
                             type="number"
                             inputMode="numeric"
@@ -413,23 +430,23 @@ export const ActiveWorkoutView: React.FC<{
                                 prev.map((x, idx) => (idx === i ? { ...x, reps: val } : x))
                               );
                             }}
-                            className="w-16 rounded-[7px] border border-[#262626] bg-[#121212] px-2 py-1.5 text-center font-mono-num text-[#EDEDED]"
+                            className="w-16 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-center font-extrabold text-[var(--text-1)] tabular"
                           />
-                          <span className="text-[#6B6B6B] font-mono text-[12px]">rep</span>
+                          <span className="text-[var(--text-3)] font-bold text-[12px]">rep</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="card-surface p-2.5">
-                        <div className="font-mono text-[10px] text-[#A1A1A1]">BEBAN (KG)</div>
-                        <div className="mt-1.5 flex items-center justify-between gap-1">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="ath-card p-3">
+                        <div className="text-[10.5px] font-bold text-[var(--text-3)]">BEBAN (KG)</div>
+                        <div className="mt-2 flex items-center justify-between gap-1">
                           <button
                             type="button"
                             onClick={() =>
                               setWeightKg((v) => Math.max(0, Number((v - 2.5).toFixed(2))))
                             }
-                            className="btn-secondary h-9 w-9 flex items-center justify-center font-mono text-[11px]"
+                            className="ath-btn-soft h-9 w-9 flex items-center justify-center text-[11px] font-extrabold"
                           >
                             -2.5
                           </button>
@@ -439,43 +456,43 @@ export const ActiveWorkoutView: React.FC<{
                             step="0.5"
                             value={weightKg}
                             onChange={(e) => setWeightKg(parseFloat(e.target.value) || 0)}
-                            className="w-16 bg-transparent text-center font-mono-num text-[21px] font-semibold text-[#EDEDED] outline-none"
+                            className="w-16 bg-transparent text-center text-[22px] font-extrabold text-[var(--text-1)] outline-none tabular"
                           />
                           <button
                             type="button"
                             onClick={() =>
                               setWeightKg((v) => Number((v + 2.5).toFixed(2)))
                             }
-                            className="btn-secondary h-9 w-9 flex items-center justify-center font-mono text-[11px]"
+                            className="ath-btn-soft h-9 w-9 flex items-center justify-center text-[11px] font-extrabold"
                           >
                             +2.5
                           </button>
                         </div>
                       </div>
 
-                      <div className="card-surface p-2.5">
-                        <div className="font-mono text-[10px] text-[#A1A1A1]">REPS</div>
-                        <div className="mt-1.5 flex items-center justify-between gap-1">
+                      <div className="ath-card p-3">
+                        <div className="text-[10.5px] font-bold text-[var(--text-3)]">REPS</div>
+                        <div className="mt-2 flex items-center justify-between gap-1">
                           <button
                             type="button"
                             onClick={() => setReps((v) => Math.max(1, v - 1))}
-                            className="btn-secondary h-9 w-9 flex items-center justify-center font-mono text-[13px]"
+                            className="ath-btn-soft h-9 w-9 flex items-center justify-center text-[14px] font-extrabold"
                           >
-                            -1
+                            −
                           </button>
                           <input
                             type="number"
                             inputMode="numeric"
                             value={reps}
                             onChange={(e) => setReps(parseInt(e.target.value, 10) || 1)}
-                            className="w-14 bg-transparent text-center font-mono-num text-[21px] font-semibold text-[#EDEDED] outline-none"
+                            className="w-14 bg-transparent text-center text-[22px] font-extrabold text-[var(--text-1)] outline-none tabular"
                           />
                           <button
                             type="button"
                             onClick={() => setReps((v) => v + 1)}
-                            className="btn-secondary h-9 w-9 flex items-center justify-center font-mono text-[13px]"
+                            className="ath-btn-soft h-9 w-9 flex items-center justify-center text-[14px] font-extrabold"
                           >
-                            +1
+                            +
                           </button>
                         </div>
                       </div>
@@ -485,12 +502,12 @@ export const ActiveWorkoutView: React.FC<{
                   <button
                     type="button"
                     onClick={handleLogSet}
-                    className="btn-primary flex w-full items-center justify-center gap-1.5 py-3 font-mono text-[12.5px] font-medium"
+                    className="ath-btn-accent flex w-full items-center justify-center gap-2 py-3.5 text-[14px]"
                   >
                     <Check className="h-4 w-4" />
-                    CATAT SET{' '}
+                    Catat Set
                     {setType !== 'warmup' && setType !== 'drop'
-                      ? `· e1RM ${computeE1RM(weightKg, reps)} kg`
+                      ? ` · e1RM ${computeE1RM(weightKg, reps)} kg`
                       : ''}
                   </button>
                 </div>
@@ -503,33 +520,34 @@ export const ActiveWorkoutView: React.FC<{
           <button
             type="button"
             onClick={() => setShowOptional((v) => !v)}
-            className="pressable flex w-full items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#2A2A30] py-3 text-[13px] text-[#A1A1A1]"
+            className="ath-btn-soft flex w-full items-center justify-center gap-1.5 py-3 text-[13px]"
           >
             <Plus className="h-4 w-4" />
             {showOptional
-              ? 'Sembunyikan latihan opsional'
-              : `Tampilkan ${optionalCount} latihan opsional`}
+              ? 'Sembunyikan gerakan opsional'
+              : `Tampilkan ${optionalCount} gerakan opsional`}
           </button>
         )}
 
-        {/* Quick add / swap alternative movement mid-session if machine is taken */}
         {!showQuickAddEx ? (
           <button
             type="button"
             onClick={() => setShowQuickAddEx(true)}
-            className="pressable flex w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#262626] bg-[#121212] py-3 text-[13px] text-[#EDEDED]"
+            className="ath-card pressable flex w-full items-center justify-center gap-1.5 py-3.5 text-[13.5px] font-bold text-[var(--text-1)]"
           >
-            <Plus className="h-4 w-4 text-[#5A88B8]" />
+            <Plus className="h-4 w-4" style={{ color: 'var(--accent)' }} />
             Tambah / Ganti Gerakan di Sesi Ini
           </button>
         ) : (
-          <div className="card-surface p-3.5 space-y-2.5">
+          <div className="ath-card p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] text-[#5A88B8]">[GERAKAN TAMBAHAN]</span>
+              <span className="text-[13px] font-extrabold text-[var(--text-1)]">
+                Gerakan Tambahan
+              </span>
               <button
                 type="button"
                 onClick={() => setShowQuickAddEx(false)}
-                className="text-[#6B6B6B]"
+                className="text-[var(--text-3)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -541,15 +559,15 @@ export const ActiveWorkoutView: React.FC<{
                 onChange={(e) => setQuickExName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleQuickAddExerciseInSession()}
                 placeholder="mis. Machine Chest Press, Lat Pulldown"
-                className="flex-1 rounded-[8px] border border-[#262626] bg-[#0A0A0A] px-3 py-2 text-[#EDEDED] placeholder-[#6B6B6B] outline-none focus:border-[#5A88B8]"
+                className="ath-inset flex-1 px-3 py-2.5 text-[var(--text-1)] outline-none"
               />
               <button
                 type="button"
                 disabled={!quickExName.trim()}
                 onClick={handleQuickAddExerciseInSession}
-                className="btn-primary px-3.5 py-2 font-mono text-[12px] disabled:opacity-40"
+                className="ath-btn-accent px-4 py-2 text-[13px] disabled:opacity-40"
               >
-                TAMBAH
+                Tambah
               </button>
             </div>
           </div>
@@ -561,36 +579,42 @@ export const ActiveWorkoutView: React.FC<{
             await store.discardWorkoutSession(session.id);
             onFinished();
           }}
-          className="w-full py-2.5 font-mono text-[11px] text-[#6B6B6B]"
+          className="w-full py-2.5 text-[12.5px] font-semibold text-[var(--text-3)]"
         >
           Batalkan sesi ini
         </button>
       </div>
 
-      {/* Floating Rest Timer Pill with Live Shrinking Bar */}
+      {/* Floating Rest Timer Pill */}
       <div
         className="fixed left-4 right-4 z-50 mx-auto max-w-md flex justify-center pointer-events-none"
         style={{ bottom: 'calc(18px + var(--safe-bottom))' }}
       >
-        <div className="pointer-events-auto overflow-hidden rounded-[12px] border border-[#5A88B8]/65 bg-[#121212]/95 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 px-4 py-2.5">
-            <Timer className="h-4 w-4 text-[#5A88B8]" />
+        <div
+          className="pointer-events-auto overflow-hidden rounded-full shadow-xl"
+          style={{ backgroundColor: 'var(--header-bg)', color: '#FFFFFF' }}
+        >
+          <div className="flex items-center gap-2.5 px-5 py-3">
+            <Timer className="h-4 w-4" style={{ color: 'var(--accent)' }} />
             {restRemainingSec > 0 ? (
               <>
                 <button
                   type="button"
                   onClick={() => addRestSeconds(30)}
-                  className="font-mono-num text-[15px] font-semibold text-[#EDEDED]"
+                  className="flex items-center gap-2 text-[15px] font-extrabold tabular"
                 >
-                  {formatTimer(restRemainingSec)}{' '}
-                  <span className="ml-1 rounded bg-[#223E5B] px-1.5 py-0.5 text-[10.5px] font-medium text-[#EDEDED]">
+                  {formatTimer(restRemainingSec)}
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
                     +30d
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={clearRestTimer}
-                  className="ml-1 text-[#6B6B6B] active:text-[#EDEDED]"
+                  className="ml-1 text-white/60 active:text-white"
                   aria-label="Hentikan timer"
                 >
                   <X className="h-4 w-4" />
@@ -600,17 +624,17 @@ export const ActiveWorkoutView: React.FC<{
               <button
                 type="button"
                 onClick={() => setRestTimer(90)}
-                className="font-mono text-[12px] text-[#A1A1A1]"
+                className="text-[13px] font-bold text-white/85"
               >
-                REST TIMER · 1:30
+                Rest Timer · 1:30
               </button>
             )}
           </div>
           {restRemainingSec > 0 && (
-            <div className="h-[3px] w-full bg-[#1E1E22]">
+            <div className="h-[3.5px] w-full bg-white/15">
               <div
-                className="h-full bg-[#5A88B8] transition-all duration-500 ease-linear"
-                style={{ width: `${restPct}%` }}
+                className="h-full transition-all duration-500 ease-linear"
+                style={{ width: `${restPct}%`, backgroundColor: 'var(--accent)' }}
               />
             </div>
           )}
