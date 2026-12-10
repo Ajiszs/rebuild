@@ -247,3 +247,73 @@ export async function generate12WeekDemoData(database: RebuildDatabase = db): Pr
     }
   );
 }
+
+/**
+ * Reset all logged tracking data (demo or real logs) back to a clean slate.
+ * Preserves user's Gemini API key, food catalog, and meal templates by default.
+ */
+export async function resetUserLogs(
+  options: { resetOnboarding?: boolean } = {},
+  database: RebuildDatabase = db
+): Promise<void> {
+  const now = Date.now();
+  const today = getLogicalDate();
+  const weekStart = getWeekStartMonday(today);
+  const existingProfile = await database.profile.get('default-profile');
+
+  await database.transaction(
+    'rw',
+    [
+      database.weights,
+      database.meals,
+      database.sleeps,
+      database.sessions,
+      database.activities,
+      database.weeks,
+      database.xp_events,
+      database.program,
+      database.profile,
+      database.meta,
+    ],
+    async () => {
+      await Promise.all([
+        database.weights.clear(),
+        database.meals.clear(),
+        database.sleeps.clear(),
+        database.sessions.clear(),
+        database.activities.clear(),
+        database.weeks.clear(),
+        database.xp_events.clear(),
+        database.meta.bulkDelete(['restTimerEndAt', 'restTimerTotalSec']),
+      ]);
+
+      await database.program.put({
+        id: 'default-program',
+        nextDayIndex: 0,
+        legsUseRdlNext: false,
+        updatedAt: now,
+        deletedAt: null,
+      });
+
+      const gymTarget = existingProfile?.weeklyGymTarget ?? 3;
+      await database.weeks.put({
+        id: uuid(),
+        weekStart,
+        commitments: getPresetCommitments(gymTarget).slice(0, 3),
+        dailyModes: {},
+        updatedAt: now,
+        deletedAt: null,
+      });
+
+      if (existingProfile) {
+        await database.profile.put({
+          ...existingProfile,
+          mode: 'normal',
+          sleepCampaignStartDate: today,
+          onboardingDone: options.resetOnboarding ? false : existingProfile.onboardingDone,
+          updatedAt: now,
+        });
+      }
+    }
+  );
+}

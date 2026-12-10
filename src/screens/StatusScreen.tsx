@@ -31,7 +31,7 @@ import {
   previewBackupImport,
   type ImportPreview,
 } from '../db/backup';
-import { generate12WeekDemoData } from '../db/demoData';
+import { generate12WeekDemoData, resetUserLogs } from '../db/demoData';
 import { formatShortDateId } from '../domain/dates';
 import { testGeminiConnection } from '../services/gemini';
 
@@ -64,6 +64,7 @@ export const StatusScreen: React.FC<{
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [testingApi, setTestingApi] = useState(false);
   const [apiTestResult, setApiTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -129,6 +130,13 @@ export const StatusScreen: React.FC<{
   const handleLoadDemo = async () => {
     await generate12WeekDemoData();
     store.showToast('DEMO', 'Data dummy 12 minggu dimuat!');
+    setView('overview');
+  };
+
+  const handleResetData = async (resetOnboarding: boolean) => {
+    await resetUserLogs({ resetOnboarding });
+    setConfirmReset(false);
+    store.showToast('RESET', 'Semua data demo/log dihapus. API key & template tetap aman.');
     setView('overview');
   };
 
@@ -525,21 +533,62 @@ export const StatusScreen: React.FC<{
             </p>
           </section>
 
-          <section className="ath-card p-4 space-y-2.5">
+          <section className="ath-card p-4 space-y-3">
             <div className="flex items-center gap-2 text-[13.5px] font-extrabold text-[var(--text-1)]">
               <FlaskConical className="h-4 w-4 text-[#8B5CF6]" />
-              Data Demo 12 Minggu
+              Data Demo &amp; Reset
             </div>
             <p className="text-[12px] text-[var(--text-2)]">
-              Isi data dummy 12 minggu untuk mencoba grafik trend, 4 stats, dan laporan mingguan.
+              Muat data dummy 12 minggu untuk mencoba grafik, atau hapus semua data demo/log untuk
+              mulai bersih dari nol (Gemini API key &amp; template warteg tetap aman).
             </p>
-            <button
-              type="button"
-              onClick={handleLoadDemo}
-              className="ath-btn-soft w-full py-3 text-[13px]"
-            >
-              Muat Data Demo 12 Minggu
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="ath-btn-soft py-3 text-[12.5px]"
+              >
+                Muat Demo 12 Mg
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset((v) => !v)}
+                className="pressable rounded-[14px] bg-[#F43F5E]/14 py-3 text-[12.5px] font-bold text-[#F43F5E]"
+              >
+                Reset Data
+              </button>
+            </div>
+
+            {confirmReset && (
+              <div className="ath-inset p-3.5 space-y-2.5">
+                <div className="text-[12.5px] font-bold text-[var(--text-1)]">
+                  Hapus semua catatan berat, makan, latihan, olahraga, &amp; tidur?
+                </div>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleResetData(false)}
+                    className="pressable w-full rounded-[12px] bg-[#F43F5E] py-2.5 text-[12.5px] font-extrabold text-white"
+                  >
+                    Ya, Reset Log Saja (Profil &amp; API Key Aman)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleResetData(true)}
+                    className="ath-btn-soft w-full py-2.5 text-[12px]"
+                  >
+                    Reset Log + Ulang Setup Onboarding
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="py-1 text-[12px] font-semibold text-[var(--text-3)]"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         </div>
       </div>
